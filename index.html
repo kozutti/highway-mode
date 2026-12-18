@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ハイウェイモード</title>
+  <meta name="theme-color" content="#0e1116" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ハイウェイ" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    /* Material Design 3 Dark Tonal Palette (Android Automotive inspired) */
+    :root {
+      --md-surface-dim: #0e1116;
+      --md-surface: #12151c;
+      --md-surface-container-low: #181c25;
+      --md-surface-container: #1e232e;
+      --md-surface-container-high: #262c3a;
+      --md-surface-container-highest: #303849;
+      --md-outline-variant: rgba(255, 255, 255, 0.09);
+
+      --md-on-surface: #e6eaf2;
+      --md-on-surface-variant: #9aa4b8;
+
+      --md-primary: #7cc4fa;
+      --md-on-primary: #062840;
+      --md-primary-container: #124066;
+      --md-on-primary-container: #d3eaff;
+
+      --md-hw-green: #0f7640;
+      --md-hw-green-surface: #112d1f;
+      --md-hw-green-border: rgba(74, 222, 128, 0.28);
+      --md-hw-green-accent: #4ade80;
+
+      --md-jct-surface: #292113;
+      --md-jct-border: rgba(251, 191, 36, 0.34);
+      --md-jct-accent: #fbbf24;
+
+      --md-tunnel-surface: #14243b;
+      --md-tunnel-border: rgba(56, 189, 248, 0.32);
+
+      --md-elev-1: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
+      --md-elev-2: 0 4px 12px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.28);
+      --md-elev-3: 0 10px 28px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: #07090d;
+      color: var(--md-on-surface);
+      font-family: "Inter", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--md-surface);
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+
+    /* M3 Top App Bar */
+    .utility-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px 6px 14px;
+      background: var(--md-surface);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .route-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--md-on-surface);
+      letter-spacing: 0.01em;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 999px;
+      padding: 3px 10px 3px 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background-color 0.15s ease;
+    }
+
+    .route-pill-btn:hover {
+      background: var(--md-surface-container-high);
+    }
+
+    .route-shield {
+      background: var(--md-hw-green);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: var(--md-elev-1);
+    }
+
+    .route-caret {
+      font-size: 10px;
+      color: var(--md-on-surface-variant);
+    }
+
+    /* M3 Segmented Button */
+    .mode-switch {
+      display: inline-flex;
+      background: var(--md-surface-container);
+      border-radius: 999px;
+      padding: 3px;
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
+
+    .clock-text {
+      font-variant-numeric: tabular-nums;
+      color: var(--md-on-surface-variant);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    /* M3 Floating Hero Signpost Card */
+    .signpost-wrap {
+      padding: 4px 12px 6px 12px;
+      background: var(--md-surface);
+      flex-shrink: 0;
+    }
+
+    .signpost-header {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      background: linear-gradient(135deg, #0e7c42 0%, #0a5830 100%);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: var(--md-elev-2);
+      overflow: hidden;
+    }
+
+    .signpost-arrow-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.16);
+      padding: 10px 6px;
+      gap: 3px;
+    }
+
+    .signpost-arrow-svg {
+      width: 28px;
+      height: 28px;
+      fill: #ffffff;
+    }
+
+    .dir-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: #bbf7d0;
+      letter-spacing: 0.05em;
+    }
+
+    .signpost-main {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 10px 14px;
+      min-width: 0;
+      gap: 4px;
+    }
+
+    .signpost-next-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .signpost-next-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.01em;
+    }
+
+    .signpost-eta {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fef9c3;
+      background: rgba(0, 0, 0, 0.24);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .signpost-dist-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .signpost-dist {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .signpost-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(236, 253, 245, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 58%;
+    }
+
+    /* M3 Tonal Status Strip */
+    .sub-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--md-surface);
+      padding: 2px 14px 8px 14px;
+      font-size: 12px;
+      flex-shrink: 0;
+      gap: 8px;
+    }
+
+    .sub-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .bound-badge {
+      background: var(--md-surface-container-high);
+      color: var(--md-primary);
+      font-weight: 800;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .bound-text {
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gps-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--md-surface-container-high);
+      color: var(--md-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .gps-pill.warn {
+      background: rgba(180, 83, 9, 0.28);
+      color: #fcd34d;
+    }
+
+    .gps-pill.live {
+      background: rgba(22, 163, 74, 0.25);
+      color: #86efac;
+    }
+
+    .gps-pill.dr {
+      background: rgba(14, 165, 233, 0.26);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    @keyframes drPulse {
+      0%, 100% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.22), var(--md-elev-3); }
+      50% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0.06), var(--md-elev-3); }
+    }
+
+    .car-icon-wrap.dr-active {
+      border-color: #818cf8;
+      animation: drPulse 1.6s ease-in-out infinite;
+    }
+
+    /* Main Highway Stage */
+    .highway-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--md-surface-dim);
+      border-top: 1px solid var(--md-outline-variant);
+      overflow: hidden;
+    }
+
+    .highway-spine {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 10px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, rgba(124, 196, 250, 0.14) 0%, rgba(124, 196, 250, 0.45) 75%, rgba(124, 196, 250, 0.72) 100%);
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .highway-spine::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        180deg,
+        transparent 0px,
+        transparent 14px,
+        rgba(255, 255, 255, 0.35) 14px,
+        rgba(255, 255, 255, 0.35) 24px
+      );
+      width: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .upcoming-scroll {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+      padding: 12px 14px 12px 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(154, 164, 184, 0.25) transparent;
+    }
+
+    .facility-card {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--md-outline-variant);
+      box-shadow: var(--md-elev-1);
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), background-color 0.14s ease, border-color 0.14s ease;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .facility-card:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .facility-card:active {
+      transform: scale(0.985);
+    }
+
+    .facility-card.type-ic,
+    .facility-card.type-sic,
+    .facility-card.type-tb {
+      background: var(--md-surface-container);
+      color: var(--md-on-surface);
+    }
+
+    .facility-card.type-ic .card-right,
+    .facility-card.type-sic .card-right,
+    .facility-card.type-tb .card-right {
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--md-on-surface);
+    }
+
+    .facility-card.type-sa {
+      background: var(--md-hw-green-surface);
+      color: #ecfdf5;
+      border-color: var(--md-hw-green-border);
+      box-shadow: inset 4px 0 0 var(--md-hw-green-accent), var(--md-elev-2);
+    }
+
+    .facility-card.type-sa .card-right {
+      background: rgba(16, 185, 129, 0.12);
+      color: #dcfce7;
+    }
+
+    .facility-card.type-pa {
+      background: #14261e;
+      color: #e6f7ee;
+      border-color: rgba(74, 222, 128, 0.2);
+      box-shadow: inset 4px 0 0 #22c55e, var(--md-elev-1);
+    }
+
+    .facility-card.type-pa .card-right {
+      background: rgba(34, 197, 94, 0.09);
+      color: #d1fae5;
+    }
+
+    .facility-card.type-jct {
+      background: var(--md-jct-surface);
+      color: #fef3c7;
+      border-color: var(--md-jct-border);
+      box-shadow: inset 4px 0 0 var(--md-jct-accent), var(--md-elev-2);
+    }
+
+    .facility-card.type-jct .card-right {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+
+    .facility-card.type-tunnel {
+      background: var(--md-tunnel-surface);
+      color: #e0f2fe;
+      border-color: var(--md-tunnel-border);
+      box-shadow: inset 4px 0 0 #38bdf8, var(--md-elev-1);
+    }
+
+    .facility-card.type-tunnel .card-right {
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+    }
+
+    .card-left {
+      padding: 11px 12px 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .ic-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface-variant);
+      flex-shrink: 0;
+    }
+
+    .type-sa .ic-num,
+    .type-pa .ic-num {
+      background: rgba(74, 222, 128, 0.18);
+      color: #86efac;
+    }
+
+    .type-jct .ic-num {
+      background: rgba(251, 191, 36, 0.22);
+      color: #fde68a;
+    }
+
+    .type-tunnel .ic-num {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+    }
+
+    /* Compact Landmark Cards (Border / Long Tunnel / Long Bridge) */
+    .facility-card.is-landmark {
+      min-height: 54px;
+      border-radius: 14px;
+    }
+
+    .facility-card.is-landmark .card-left {
+      padding: 8px 10px 8px 13px;
+      gap: 3px;
+    }
+
+    .facility-card.is-landmark .card-name {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .facility-card.is-landmark .card-dist {
+      font-size: 16px;
+    }
+
+    .facility-card.type-border {
+      background: #1f1936;
+      color: #ede9fe;
+      border-color: rgba(167, 139, 250, 0.36);
+      box-shadow: inset 4px 0 0 #a78bfa, var(--md-elev-1);
+    }
+
+    .facility-card.type-border .card-right {
+      background: rgba(167, 139, 250, 0.14);
+      color: #ddd6fe;
+    }
+
+    .type-border .ic-num {
+      background: rgba(167, 139, 250, 0.24);
+      color: #ddd6fe;
+    }
+
+    .facility-card.type-bridge {
+      background: #102a2e;
+      color: #ccfbf1;
+      border-color: rgba(45, 212, 191, 0.34);
+      box-shadow: inset 4px 0 0 #2dd4bf, var(--md-elev-1);
+    }
+
+    .facility-card.type-bridge .card-right {
+      background: rgba(45, 212, 191, 0.13);
+      color: #99f6e4;
+    }
+
+    .type-bridge .ic-num {
+      background: rgba(45, 212, 191, 0.22);
+      color: #5eead4;
+    }
+
+    .lm-chip-award {
+      background: rgba(251, 191, 36, 0.2) !important;
+      color: #fde68a !important;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .lm-chip-border {
+      background: rgba(167, 139, 250, 0.2) !important;
+      color: #ddd6fe !important;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+
+    .lm-icon-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 24px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+
+    .lm-icon-badge svg {
+      width: 24px;
+      height: 18px;
+      display: block;
+    }
+
+    .type-border .lm-icon-badge {
+      background: rgba(167, 139, 250, 0.22);
+      color: #ddd6fe;
+    }
+
+    .type-tunnel .lm-icon-badge {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .type-bridge .lm-icon-badge {
+      background: rgba(45, 212, 191, 0.2);
+      color: #5eead4;
+    }
+
+    .amenity-chip.chip-cvs {
+      background: rgba(52, 211, 153, 0.22);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      font-weight: 700;
+    }
+
+    .amenity-chip.chip-24h {
+      background: rgba(96, 165, 250, 0.18);
+      color: #bfdbfe;
+      border: 1px solid rgba(96, 165, 250, 0.34);
+    }
+
+    .card-name {
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.01em;
+    }
+
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 11px;
+    }
+
+    .amenity-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .type-ic .amenity-chip,
+    .type-sic .amenity-chip {
+      background: var(--md-surface-container-highest);
+      color: var(--md-primary);
+    }
+
+    .card-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px 12px;
+      font-variant-numeric: tabular-nums;
+      border-left: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .card-dist {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .card-eta {
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 2px;
+      opacity: 0.78;
+    }
+
+    .empty-upcoming {
+      text-align: center;
+      padding: 20px 16px;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 16px;
+      color: var(--md-on-surface-variant);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Car position & quick M3 floating controls */
+    .car-zone {
+      position: relative;
+      z-index: 3;
+      padding: 6px 14px 10px 14px;
+      flex-shrink: 0;
+    }
+
+    .car-marker-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      margin-bottom: 8px;
+    }
+
+    .floating-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 4;
+    }
+
+    .pill-action {
+      border: 1px solid var(--md-outline-variant);
+      background: rgba(38, 44, 58, 0.92);
+      backdrop-filter: blur(10px);
+      color: var(--md-on-surface);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: var(--md-elev-2);
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .pill-action:active {
+      transform: scale(0.96);
+    }
+
+    .pill-action.active {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      border-color: transparent;
+    }
+
+    .car-icon-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.18), var(--md-elev-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .car-icon-svg {
+      width: 24px;
+      height: 24px;
+      fill: #0284c7;
+      transform: translateY(-1px);
+    }
+
+    .floating-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 4;
+    }
+
+    .speed-sign {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4.5px solid #ef4444;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      box-shadow: var(--md-elev-2);
+    }
+
+    .passed-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 82%;
+      margin: 0 auto;
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface-variant);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .passed-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .passed-tag {
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface-variant);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* M3 Bottom Sheet HUD */
+    .bottom-hud {
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      border-top: 1px solid var(--md-outline-variant);
+      border-radius: 24px 24px 0 0;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+      z-index: 5;
+    }
+
+    .sheet-handle {
+      width: 34px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      margin: 7px auto 2px auto;
+    }
+
+    .hud-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px 10px 14px;
+      gap: 8px;
+    }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .hud-speed {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--md-on-surface);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .hud-speed small {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+    }
+
+    .hud-kp {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--md-primary);
+      background: var(--md-surface-container-high);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.secondary {
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+    }
+
+    .hud-btn.secondary.active {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
+
+    .hud-btn.running {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .hud-btn.paused {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+    }
+
+    /* Collapsible M3 Control Panel */
+    .sim-panel {
+      background: var(--md-surface-container);
+      color: var(--md-on-surface);
+      padding: 12px 14px 14px 14px;
+      border-top: 1px solid var(--md-outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .sim-panel.hidden {
+      display: none;
+    }
+
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sim-label {
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+      white-space: nowrap;
+      min-width: 68px;
+    }
+
+    .sim-slider {
+      flex: 1;
+      accent-color: var(--md-primary);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .sim-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--md-primary);
+      min-width: 64px;
+      text-align: right;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--md-outline-variant);
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .preset-btn.active {
+      background: var(--md-primary-container);
+      border-color: transparent;
+      color: var(--md-on-primary-container);
+    }
+
+    .preset-btn.accent {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .gps-panel-note {
+      font-size: 11px;
+      color: var(--md-on-surface-variant);
+      line-height: 1.5;
+    }
+
+    /* M3 Modal Bottom Sheet */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 20;
+      padding: 12px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      background: var(--md-surface-container-high);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 28px;
+      padding: 12px 20px 20px 20px;
+      color: var(--md-on-surface);
+      box-shadow: var(--md-elev-3);
+      max-height: 80%;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 0 14px 0;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      border: none;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px 12px;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .modal-key {
+      color: var(--md-on-surface-variant);
+      font-weight: 600;
+    }
+
+    .modal-val {
+      color: var(--md-on-surface);
+      font-weight: 600;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-jump-btn {
+      flex: 1;
+      border: none;
+      border-radius: 999px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      cursor: pointer;
+    }
+
+    .route-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .route-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .route-option.active {
+      background: var(--md-primary-container);
+      border-color: var(--md-primary);
+      color: var(--md-on-primary-container);
+    }
+
+    .route-option-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .route-option-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .route-option-meta {
+      font-size: 11px;
+      opacity: 0.78;
+      margin-top: 2px;
+    }
+
+    /* M3 Snackbar / Toast */
+    .toast {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--md-on-surface);
+      color: var(--md-surface);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--md-elev-3);
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  
+    /* === JCT Branch Preview Banner & Modal Branch Buttons === */
+    .branch-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 4px 12px 2px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .branch-preview-bar.hidden {
+      display: none;
+    }
+    .branch-preview-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .branch-preview-title {
+      font-weight: 700;
+      color: #fde68a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .branch-preview-sub {
+      font-size: 11px;
+      color: #fcd34d;
+      opacity: 0.9;
+    }
+    .branch-exit-btn {
+      flex-shrink: 0;
+      background: #f59e0b;
+      color: #111827;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .branch-exit-btn:active {
+      transform: scale(0.96);
+    }
+    .card-jct-sub {
+      font-size: 10px;
+      color: #fcd34d;
+      margin-top: 1px;
+      font-weight: 600;
+    }
+    .modal-branch-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .modal-branch-section.hidden {
+      display: none;
+    }
+    .modal-branch-heading {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .modal-branch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .modal-branch-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .modal-branch-btn:hover {
+      background: rgba(245, 158, 11, 0.22);
+    }
+    .modal-branch-btn:active {
+      transform: scale(0.985);
+    }
+    .modal-branch-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .modal-branch-shield {
+      background: var(--md-hw-green);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .modal-branch-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .modal-branch-route {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .modal-branch-dir {
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .modal-branch-arrow {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      flex-shrink: 0;
+    }
+    .modal-branch-empty {
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 6px 2px;
+    }
+
+
+    /* Production mode: hide sim/gps mode switcher unless ?debug=1 */
+    body:not(.debug-mode) .mode-switch {
+      display: none !important;
+    }
+    .gps-retry-btn {
+      display: none;
+    }
+    body:not(.debug-mode) .gps-retry-btn.visible {
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Utility Bar -->
+    <div class="utility-bar">
+      <button id="btnRoutePicker" class="route-pill-btn" type="button" aria-label="路線を切替">
+        <span id="routeShield" class="route-shield">E17</span>
+        <span id="routeShortName">関越道</span>
+        <span class="route-caret">▾</span>
+      </button>
+      <div class="mode-switch" role="group" aria-label="動作モード切替">
+        <button id="btnModeSim" class="mode-btn" type="button">シミュ</button>
+        <button id="btnModeGps" class="mode-btn active" type="button">GPS実測</button>
+      </div>
+      <div id="clockDisplay" class="clock-text">--:--</div>
+    </div>
+
+    <!-- Top Highway Signpost (M3 Elevated Card) -->
+    <div class="signpost-wrap">
+      <header class="signpost-header">
+        <div class="signpost-arrow-box">
+          <svg class="signpost-arrow-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2L4.5 11H9.5V22H14.5V11H19.5L12 2Z" />
+          </svg>
+          <span id="dirShortTag" class="dir-tag">下り</span>
+        </div>
+        <div class="signpost-main">
+          <div class="signpost-next-row">
+            <div id="nextName" class="signpost-next-name">読込中…</div>
+            <div id="nextEta" class="signpost-eta">--:--着</div>
+          </div>
+          <div class="signpost-dist-row">
+            <div id="nextDist" class="signpost-dist">--km</div>
+            <div id="nextSub" class="signpost-sub">---</div>
+          </div>
+        </div>
+      </header>
+    </div>
+
+    <!-- Direction & Status Banner -->
+    <div class="sub-banner">
+      <div class="sub-banner-left">
+        <span id="boundBadge" class="bound-badge">下り</span>
+        <span id="boundText" class="bound-text">新潟・長岡方面（案内なし表示）</span>
+      </div>
+      <span id="gpsStatusPill" class="gps-pill">GPS測位中…</span>
+    </div>
+
+    <!-- JCT Branch Preview Banner -->
+    <div id="branchPreviewBar" class="branch-preview-bar hidden" role="region" aria-label="JCT分岐先プレビュー">
+      <div class="branch-preview-info">
+        <div id="branchPreviewTitle" class="branch-preview-title">🔀 分岐先プレビュー</div>
+        <div id="branchPreviewSub" class="branch-preview-sub">現在地からの通し距離・予測時間</div>
+      </div>
+      <button id="btnExitBranchPreview" class="branch-exit-btn" type="button">元の路線へ戻る</button>
+    </div>
+
+    <!-- Main Highway Spine & Facility Stack -->
+    <main class="highway-stage">
+      <div class="highway-spine" aria-hidden="true"></div>
+
+      <div id="upcomingList" class="upcoming-scroll" aria-label="前方のIC・JCT・SA・PA一覧">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Car Position, Quick Controls & Speed Limit -->
+      <section class="car-zone">
+        <div class="car-marker-row">
+          <div class="floating-left">
+            <button id="btnToggleDir" class="pill-action" type="button">⇅ 上下線切替</button>
+            <button id="btnFilterRest" class="pill-action" type="button">☕ SA/PAのみ</button>
+          </div>
+
+          <div id="carIconWrap" class="car-icon-wrap" aria-label="現在地">
+            <svg class="car-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2L3 21L12 17L21 21L12 2Z" />
+            </svg>
+          </div>
+
+          <div class="floating-right">
+            <div id="speedLimitSign" class="speed-sign" title="区間の法定・指定最高速度">100</div>
+          </div>
+        </div>
+
+        <div class="passed-bar">
+          <div id="passedName" class="passed-name">---</div>
+          <div class="passed-tag">通過</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom HUD & Collapsible Control Drawer -->
+    <footer class="bottom-hud">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="hud-summary">
+        <div class="hud-metrics">
+          <div class="hud-speed"><span id="hudSpeedVal">--</span><small id="hudSpeedUnit"> km/h</small></div>
+          <div id="hudKpVal" class="hud-kp">KP 26.0</div>
+        </div>
+        <div class="hud-actions">
+          <button id="btnPlayPause" class="hud-btn paused" type="button" style="display:none;">▶ 走行</button>
+          <button id="btnGpsRetry" class="hud-btn secondary gps-retry-btn" type="button">GPS再測位</button>
+          <button id="btnWakeLock" class="hud-btn secondary" type="button">常時ON</button>
+          <button id="btnToggleDrawer" class="hud-btn secondary" type="button">設定 ▴</button>
+        </div>
+      </div>
+
+      <div id="simPanel" class="sim-panel hidden">
+        <div class="sim-row" style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08);">
+          <span class="sim-label">目印表示</span>
+          <div class="preset-row" style="flex:1; justify-content:flex-end;">
+            <button class="preset-btn lm-mode-btn active" data-lm-mode="standard" type="button">標準(3km/700m+賞)</button>
+            <button class="preset-btn lm-mode-btn" data-lm-mode="all" type="button">候補も全表示</button>
+            <button class="preset-btn lm-mode-btn" data-lm-mode="off" type="button">OFF</button>
+          </div>
+        </div>
+        <div id="simControlsWrap">
+          <div class="sim-row">
+            <span class="sim-label">現在位置</span>
+            <input id="kpSlider" class="sim-slider" type="range" min="0" max="246.1" step="0.1" value="26.0" />
+            <span id="kpSliderLabel" class="sim-val">26.0 km</span>
+          </div>
+          <div class="sim-row" style="margin-top:8px;">
+            <span class="sim-label">予測速度</span>
+            <input id="speedSlider" class="sim-slider" type="range" min="60" max="120" step="5" value="90" />
+            <span id="speedSliderLabel" class="sim-val">90 km/h</span>
+          </div>
+          <div class="sim-row" style="margin-top:8px;">
+            <span class="sim-label">再生倍率</span>
+            <div class="preset-row" style="flex:1; justify-content:flex-end;">
+              <button class="preset-btn scale-btn" data-scale="1" type="button">1x</button>
+              <button class="preset-btn scale-btn active" data-scale="5" type="button">5x</button>
+              <button class="preset-btn scale-btn" data-scale="20" type="button">20x</button>
+              <button id="btnSimTunnelTest" class="preset-btn" type="button">TN推測テスト</button>
+              <button id="btnSimJctTest" class="preset-btn accent" type="button">JCT分岐テスト</button>
+            </div>
+          </div>
+          <div class="sim-row" style="margin-top:8px;">
+            <span class="sim-label">ジャンプ</span>
+            <div id="jumpPresetRow" class="preset-row" style="flex:1; justify-content:flex-end;">
+              <!-- Populated per route -->
+            </div>
+          </div>
+        </div>
+
+        <div id="gpsControlsWrap" style="display:none;">
+          <div class="sim-row">
+            <span class="sim-label">停車時予測</span>
+            <div class="preset-row" style="flex:1; justify-content:flex-end;">
+              <button id="btnStoppedMode" class="preset-btn active" type="button">制限速度に自動連動</button>
+            </div>
+          </div>
+          <div class="sim-row" style="margin-top:8px;">
+            <span class="sim-label">自動切替</span>
+            <div class="preset-row" style="flex:1; justify-content:flex-end;">
+              <button id="btnToggleDr" class="preset-btn active" type="button">推測航法 ON</button>
+              <button id="btnToggleAutoRoute" class="preset-btn active" type="button">JCT路線切替 ON</button>
+            </div>
+          </div>
+          <div id="gpsDetailText" class="gps-panel-note" style="margin-top:6px;">
+            GPSから路線・キロポストを自動判定します。到着予測は直近平均速度（上限120km/h）、停車中は区間制限速度を基準に計算します。
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Facility Detail Modal -->
+    <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-head">
+          <div id="modalTitle" class="modal-title">施設詳細</div>
+          <button id="btnCloseModal" class="modal-close" type="button" aria-label="閉じる">✕</button>
+        </div>
+        <div id="modalBody" class="modal-grid"></div>
+        <div id="modalBranchSection" class="modal-branch-section hidden">
+          <div class="modal-branch-heading">🔀 分岐先を通し距離・予測時間で確認</div>
+          <div id="modalBranchList" class="modal-branch-list"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="btnModalJump" class="modal-jump-btn" type="button">この付近へ移動（シミュ）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Route Picker Modal -->
+    <div id="routeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="routeModalTitle">
+      <div class="modal-card">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-head">
+          <div id="routeModalTitle" class="modal-title">路線を選択</div>
+          <button id="btnCloseRouteModal" class="modal-close" type="button" aria-label="閉じる">✕</button>
+        </div>
+        <div id="routeListContainer" class="route-list"></div>
+        <div id="dataSourceBadge" class="gps-panel-note" style="text-align:center; margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const IS_DEBUG = new URLSearchParams(location.search).get("debug") === "1";
+      if (IS_DEBUG) document.body.classList.add("debug-mode");
+      const STORAGE_KEY = "highway_mode_prefs_v1";
+
+      const DR_CONFIG = {
+        maxSpeedKmh: 120,
+        minTriggerSpeedKmh: 20,
+        silenceThresholdMs: 4000,
+        drWindowSize: 6,
+        etaWindowSize: 12,
+        stoppedThresholdKmh: 15
+      };
+
+      const JCT_SWITCH_CONFIG = {
+        maxCandidateDistKm: 0.45,
+        minAdvantageKm: 0.22,
+        consecutiveRequired: 3,
+        offRouteSnapDistKm: 2.0
+      };
+
+      const AMENITY_LABELS = {
+        GS: '⛽ 24h',
+        CVS: '🏪 コンビニ24h',
+        SHOP24: '🛍️ 24h売店',
+        REST24: '🍽️ 24h食事',
+        REST: '🍽️ 食事',
+        SHOP: '🛍️ 売店',
+        SIC: 'ETC出口',
+        ETC: 'ETC専用',
+        IC: 'IC併設'
+      };
+
+      let ROUTES = [];
+      let ROUTES_MAP = {};
+      let LANDMARK_POLICY = { tunnelMinM: 3000, bridgeMinM: 700, includeAwardBridges: true, includeBorders: true };
+      let dataSourceLabel = '';
+
+      const state = {
+        routeId: 'kanetsu',
+        mode: IS_DEBUG ? 'sim' : 'gps',
+        direction: 'down',
+        currentKp: 26.0,
+        simRunning: false,
+        simSpeedKmh: 90,
+        simTimeScale: 5,
+        gpsSpeedKmh: null,
+        gpsStatus: 'idle',
+        gpsDistOffKm: null,
+        gpsLastKpForDir: null,
+        gpsWatchId: null,
+        stoppedUseLimit: true,
+        deadReckoningEnabled: true,
+        autoRouteSwitchEnabled: true,
+        lastGpsFixAt: null,
+        drSpeedSamples: [],
+        etaSpeedSamples: [],
+        drActive: false,
+        drSpeedKmh: 80,
+        drElapsedSec: 0,
+        drDistanceKm: 0,
+        drLastTickAt: null,
+        drTunnelCtx: null,
+        lastGpsCoord: null,
+        pendingSwitch: { routeId: null, count: 0 },
+        simWasInTunnel: false,
+        filterRestOnly: false,
+        landmarkMode: 'standard',
+        drawerOpen: IS_DEBUG,
+        wakeLock: null,
+        wakeLockWanted: false,
+        simTestTunnelSpan: null,
+        selectedFacilityId: null,
+        branchPreview: null
+      };
+
+      let simTimerId = null;
+      let jctTestTimerId = null;
+      let gpsWatchdogId = null;
+      let toastTimerId = null;
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (typeof p.routeId === 'string') state.routeId = p.routeId;
+          if (p.direction === 'down' || p.direction === 'up') state.direction = p.direction;
+          if (typeof p.filterRestOnly === 'boolean') state.filterRestOnly = p.filterRestOnly;
+          if (p.landmarkMode === 'standard' || p.landmarkMode === 'all' || p.landmarkMode === 'off') state.landmarkMode = p.landmarkMode;
+          if (typeof p.stoppedUseLimit === 'boolean') state.stoppedUseLimit = p.stoppedUseLimit;
+          if (typeof p.deadReckoningEnabled === 'boolean') state.deadReckoningEnabled = p.deadReckoningEnabled;
+          if (typeof p.autoRouteSwitchEnabled === 'boolean') state.autoRouteSwitchEnabled = p.autoRouteSwitchEnabled;
+        } catch (_) {}
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            routeId: state.routeId,
+            direction: state.direction,
+            filterRestOnly: state.filterRestOnly,
+            landmarkMode: state.landmarkMode,
+            stoppedUseLimit: state.stoppedUseLimit,
+            deadReckoningEnabled: state.deadReckoningEnabled,
+            autoRouteSwitchEnabled: state.autoRouteSwitchEnabled
+          }));
+        } catch (_) {}
+      }
+      loadPrefs();
+
+      const el = {
+        btnRoutePicker: document.getElementById('btnRoutePicker'),
+        routeShield: document.getElementById('routeShield'),
+        routeShortName: document.getElementById('routeShortName'),
+        btnModeSim: document.getElementById('btnModeSim'),
+        btnModeGps: document.getElementById('btnModeGps'),
+        clockDisplay: document.getElementById('clockDisplay'),
+        dirShortTag: document.getElementById('dirShortTag'),
+        nextName: document.getElementById('nextName'),
+        nextEta: document.getElementById('nextEta'),
+        nextDist: document.getElementById('nextDist'),
+        nextSub: document.getElementById('nextSub'),
+        boundBadge: document.getElementById('boundBadge'),
+        boundText: document.getElementById('boundText'),
+        gpsStatusPill: document.getElementById('gpsStatusPill'),
+        upcomingList: document.getElementById('upcomingList'),
+        btnToggleDir: document.getElementById('btnToggleDir'),
+        btnFilterRest: document.getElementById('btnFilterRest'),
+        carIconWrap: document.getElementById('carIconWrap'),
+        speedLimitSign: document.getElementById('speedLimitSign'),
+        passedName: document.getElementById('passedName'),
+        hudSpeedVal: document.getElementById('hudSpeedVal'),
+        hudSpeedUnit: document.getElementById('hudSpeedUnit'),
+        hudKpVal: document.getElementById('hudKpVal'),
+        btnPlayPause: document.getElementById('btnPlayPause'),
+        btnGpsRetry: document.getElementById('btnGpsRetry'),
+        btnWakeLock: document.getElementById('btnWakeLock'),
+        btnToggleDrawer: document.getElementById('btnToggleDrawer'),
+        simPanel: document.getElementById('simPanel'),
+        simControlsWrap: document.getElementById('simControlsWrap'),
+        gpsControlsWrap: document.getElementById('gpsControlsWrap'),
+        kpSlider: document.getElementById('kpSlider'),
+        kpSliderLabel: document.getElementById('kpSliderLabel'),
+        speedSlider: document.getElementById('speedSlider'),
+        speedSliderLabel: document.getElementById('speedSliderLabel'),
+        jumpPresetRow: document.getElementById('jumpPresetRow'),
+        btnSimTunnelTest: document.getElementById('btnSimTunnelTest'),
+        btnSimJctTest: document.getElementById('btnSimJctTest'),
+        btnStoppedMode: document.getElementById('btnStoppedMode'),
+        btnToggleDr: document.getElementById('btnToggleDr'),
+        btnToggleAutoRoute: document.getElementById('btnToggleAutoRoute'),
+        gpsDetailText: document.getElementById('gpsDetailText'),
+        detailModal: document.getElementById('detailModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalBody: document.getElementById('modalBody'),
+        modalBranchSection: document.getElementById('modalBranchSection'),
+        modalBranchList: document.getElementById('modalBranchList'),
+        branchPreviewBar: document.getElementById('branchPreviewBar'),
+        branchPreviewTitle: document.getElementById('branchPreviewTitle'),
+        branchPreviewSub: document.getElementById('branchPreviewSub'),
+        btnExitBranchPreview: document.getElementById('btnExitBranchPreview'),
+        btnCloseModal: document.getElementById('btnCloseModal'),
+        btnModalJump: document.getElementById('btnModalJump'),
+        routeModal: document.getElementById('routeModal'),
+        routeListContainer: document.getElementById('routeListContainer'),
+        dataSourceBadge: document.getElementById('dataSourceBadge'),
+        btnCloseRouteModal: document.getElementById('btnCloseRouteModal'),
+        toast: document.getElementById('toast')
+      };
+
+      function getRoute(id) {
+        return ROUTES_MAP[id || state.routeId] || ROUTES[0];
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        if (toastTimerId) clearTimeout(toastTimerId);
+        toastTimerId = setTimeout(function () {
+          el.toast.classList.remove('show');
+        }, 2600);
+      }
+
+      function escHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getSpeedLimit(route, kp) {
+        const list = route.speedLimits || [];
+        for (let i = 0; i < list.length; i++) {
+          const seg = list[i];
+          if (typeof seg.upTo === 'number') {
+            if (kp < seg.upTo) return seg.limit;
+          } else if (typeof seg.from === 'number' && typeof seg.to === 'number') {
+            if (kp >= seg.from && kp <= seg.to) return seg.limit;
+          }
+        }
+        return route.defaultSpeedLimit || 80;
+      }
+
+      function getTunnelSpan(t) {
+        if (!t) return null;
+        if (typeof t.start === 'number' && typeof t.end === 'number') {
+          return { start: t.start, end: t.end, name: t.name || 'トンネル' };
+        }
+        if (typeof t.kp === 'number') {
+          const halfKm = (typeof t.lengthM === 'number' && t.lengthM > 0) ? (t.lengthM / 2000) : 1.0;
+          return { start: t.kp - halfKm, end: t.kp + halfKm, name: t.name || 'トンネル' };
+        }
+        return null;
+      }
+
+      function isInSimTunnel(route, kp) {
+        if (Array.isArray(route.simTunnels)) {
+          for (let i = 0; i < route.simTunnels.length; i++) {
+            const span = getTunnelSpan(route.simTunnels[i]);
+            if (span && kp >= span.start && kp <= span.end) return true;
+          }
+        }
+        const span = getTunnelSpan(route.simTunnelPreview);
+        if (span && kp >= span.start && kp <= span.end) return true;
+        if (state.simTestTunnelSpan && kp >= state.simTestTunnelSpan.start && kp <= state.simTestTunnelSpan.end) {
+          return true;
+        }
+        return false;
+      }
+
+      function findActiveTunnel(route, kp, direction) {
+        const candidates = [];
+        if (Array.isArray(route.simTunnels)) {
+          for (let i = 0; i < route.simTunnels.length; i++) {
+            const s = getTunnelSpan(route.simTunnels[i]);
+            if (s) candidates.push(s);
+          }
+        }
+        if (route.simTunnelPreview) {
+          const s = getTunnelSpan(route.simTunnelPreview);
+          if (s) candidates.push(s);
+        }
+        if (Array.isArray(route.landmarks)) {
+          for (let i = 0; i < route.landmarks.length; i++) {
+            const lm = route.landmarks[i];
+            if (lm && lm.kind === 'tunnel') {
+              const s = getTunnelSpan(lm);
+              if (s) candidates.push(s);
+            }
+          }
+        }
+        let best = null;
+        for (let i = 0; i < candidates.length; i++) {
+          const s = candidates[i];
+          const inOrApproaching = direction === 'down'
+            ? (kp >= s.start - 0.5 && kp <= s.end)
+            : (kp <= s.end + 0.5 && kp >= s.start);
+          if (!inOrApproaching) continue;
+          const lenKm = Math.max(0.1, s.end - s.start);
+          if (!best || lenKm > best.lengthKm) {
+            const rawExit = direction === 'down' ? s.end : s.start;
+            const exitKp = Math.round(Math.max(route.minKp, Math.min(route.maxKp, rawExit)) * 10) / 10;
+            best = { name: s.name || 'トンネル', start: s.start, end: s.end, exitKp: exitKp, lengthKm: lenKm };
+          }
+        }
+        return best;
+      }
+
+      function averageOf(arr) {
+        if (!arr.length) return null;
+        let s = 0;
+        for (let i = 0; i < arr.length; i++) s += arr[i];
+        return Math.min(DR_CONFIG.maxSpeedKmh, Math.round(s / arr.length));
+      }
+
+      function getEtaSpeedInfo() {
+        const route = getRoute();
+        const sectionLimit = getSpeedLimit(route, state.currentKp);
+
+        if (state.mode === 'sim') {
+          return {
+            speed: Math.min(state.simSpeedKmh, DR_CONFIG.maxSpeedKmh),
+            source: 'sim'
+          };
+        }
+
+        if (state.drActive) {
+          return { speed: state.drSpeedKmh, source: 'dr' };
+        }
+
+        const isStopped = state.gpsSpeedKmh !== null && state.gpsSpeedKmh < DR_CONFIG.stoppedThresholdKmh;
+        if (isStopped) {
+          return {
+            speed: state.stoppedUseLimit ? sectionLimit : 80,
+            source: 'stopped_limit'
+          };
+        }
+
+        const avgEta = averageOf(state.etaSpeedSamples);
+        if (avgEta !== null && avgEta >= DR_CONFIG.minTriggerSpeedKmh) {
+          return { speed: avgEta, source: 'avg' };
+        }
+
+        return {
+          speed: state.stoppedUseLimit ? sectionLimit : 80,
+          source: 'limit_fallback'
+        };
+      }
+
+      function formatDistance(km) {
+        if (km < 1.0) {
+          const m = Math.max(50, Math.round((km * 1000) / 50) * 50);
+          return m + 'm';
+        }
+        if (km < 10.0) {
+          return km.toFixed(1) + 'km';
+        }
+        return Math.round(km) + 'km';
+      }
+
+      function formatEta(distKm) {
+        const spd = Math.max(30, getEtaSpeedInfo().speed);
+        const mins = Math.max(1, Math.round((distKm / spd) * 60));
+        const target = new Date(Date.now() + mins * 60000);
+        const hh = String(target.getHours()).padStart(2, '0');
+        const mm = String(target.getMinutes()).padStart(2, '0');
+        return { text: hh + ':' + mm + '着', mins: mins };
+      }
+
+      function getAmenitiesForDirection(fac, dirOverride) {
+        const d = dirOverride || state.direction;
+        if (d === 'up') {
+          if (Array.isArray(fac.amenitiesUp)) return fac.amenitiesUp;
+          if (Array.isArray(fac.upAmenities)) return fac.upAmenities;
+        }
+        if (d === 'down' && Array.isArray(fac.amenitiesDown)) {
+          return fac.amenitiesDown;
+        }
+        return fac.amenities || [];
+      }
+
+      function getDirectionFacilities(route, dirOverride) {
+        const d = dirOverride || state.direction;
+        return route.facilities.filter(function (f) {
+          return f.dir === 'both' || f.dir === d;
+        });
+      }
+
+      function haversineKm(lat1, lng1, lat2, lng2) {
+        const R = 6371.0;
+        const p1 = lat1 * Math.PI / 180;
+        const p2 = lat2 * Math.PI / 180;
+        const dp = (lat2 - lat1) * Math.PI / 180;
+        const dl = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dp / 2) * Math.sin(dp / 2) +
+          Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+        return 2 * R * Math.asin(Math.sqrt(a));
+      }
+
+      function projectGpsToRoute(route, lat, lng) {
+        const anchors = route.gpsAnchors;
+        const kmPerDegLat = 111.32;
+        const kmPerDegLng = 111.32 * Math.cos((lat * Math.PI) / 180);
+
+        let bestDist = Infinity;
+        let bestKp = route.minKp;
+
+        for (let i = 0; i < anchors.length - 1; i++) {
+          const a = anchors[i];
+          const b = anchors[i + 1];
+
+          const ax = (a.lng - lng) * kmPerDegLng;
+          const ay = (a.lat - lat) * kmPerDegLat;
+          const bx = (b.lng - lng) * kmPerDegLng;
+          const by = (b.lat - lat) * kmPerDegLat;
+
+          const vx = bx - ax;
+          const vy = by - ay;
+          const lenSq = vx * vx + vy * vy;
+
+          let t = 0;
+          if (lenSq > 0) {
+            t = Math.max(0, Math.min(1, -(ax * vx + ay * vy) / lenSq));
+          }
+
+          const px = ax + t * vx;
+          const py = ay + t * vy;
+          const dist = Math.sqrt(px * px + py * py);
+
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestKp = a.kp + t * (b.kp - a.kp);
+          }
+        }
+
+        return { routeId: route.id, kp: Math.round(bestKp * 10) / 10, distKm: bestDist };
+      }
+
+      function evaluateRouteMatch(lat, lng) {
+        const currentProj = projectGpsToRoute(getRoute(), lat, lng);
+        if (!state.autoRouteSwitchEnabled || ROUTES.length <= 1) {
+          state.pendingSwitch = { routeId: null, count: 0 };
+          return { proj: currentProj, switched: false };
+        }
+
+        let bestOther = null;
+        for (let i = 0; i < ROUTES.length; i++) {
+          if (ROUTES[i].id === state.routeId) continue;
+          const p = projectGpsToRoute(ROUTES[i], lat, lng);
+          if (!bestOther || p.distKm < bestOther.distKm) {
+            bestOther = p;
+          }
+        }
+
+        if (!bestOther) {
+          return { proj: currentProj, switched: false };
+        }
+
+        // Case 1: Currently far off-route, snap immediately if clearly on another route
+        if (currentProj.distKm > 3.0 && bestOther.distKm <= JCT_SWITCH_CONFIG.offRouteSnapDistKm) {
+          state.branchPreview = null;
+          state.routeId = bestOther.routeId;
+          state.gpsLastKpForDir = bestOther.kp;
+          state.pendingSwitch = { routeId: null, count: 0 };
+          return { proj: bestOther, switched: true };
+        }
+
+        // Case 2: JCT branch hysteresis + consecutive fix confirmation
+        const qualifies =
+          bestOther.distKm <= JCT_SWITCH_CONFIG.maxCandidateDistKm &&
+          (currentProj.distKm - bestOther.distKm >= JCT_SWITCH_CONFIG.minAdvantageKm || currentProj.distKm > 0.65);
+
+        if (qualifies) {
+          if (state.pendingSwitch.routeId === bestOther.routeId) {
+            state.pendingSwitch.count += 1;
+          } else {
+            state.pendingSwitch = { routeId: bestOther.routeId, count: 1 };
+          }
+          if (state.pendingSwitch.count >= JCT_SWITCH_CONFIG.consecutiveRequired) {
+            state.branchPreview = null;
+          state.routeId = bestOther.routeId;
+            state.gpsLastKpForDir = bestOther.kp;
+            state.pendingSwitch = { routeId: null, count: 0 };
+            return { proj: bestOther, switched: true };
+          }
+        } else {
+          state.pendingSwitch = { routeId: null, count: 0 };
+        }
+
+        return { proj: currentProj, switched: false };
+      }
+
+      function processGpsCoordinate(lat, lng, speedMs, accuracyM) {
+        if (typeof accuracyM === 'number' && !isNaN(accuracyM) && accuracyM > 100) {
+          el.gpsDetailText.textContent =
+            'GPS精度低下（±' + Math.round(accuracyM) + 'm）のため路線判定を待機中…';
+          render();
+          return;
+        }
+
+        const nowMs = Date.now();
+        const wasDr = state.drActive;
+        state.lastGpsFixAt = nowMs;
+        state.drActive = false;
+        state.drElapsedSec = 0;
+        state.drDistanceKm = 0;
+        state.drLastTickAt = null;
+        state.drTunnelCtx = null;
+
+        const match = evaluateRouteMatch(lat, lng);
+        const proj = match.proj;
+        const route = getRoute();
+
+        if (match.switched) {
+          buildJumpPresets();
+          showToast('JCT路線自動切替：' + route.shield + ' ' + route.name);
+        }
+
+        if (state.gpsLastKpForDir !== null) {
+          let diff = proj.kp - state.gpsLastKpForDir;
+          if (route.isLoop) {
+            const L = route.maxKp - route.minKp;
+            if (diff > L / 2) diff -= L;
+            else if (diff < -L / 2) diff += L;
+          }
+          if (diff > 0.15) {
+            state.direction = 'down';
+            state.gpsLastKpForDir = proj.kp;
+          } else if (diff < -0.15) {
+            state.direction = 'up';
+            state.gpsLastKpForDir = proj.kp;
+          }
+        } else {
+          state.gpsLastKpForDir = proj.kp;
+        }
+
+        state.currentKp = proj.kp;
+        state.gpsDistOffKm = proj.distKm;
+
+        let measuredSpeed = (typeof speedMs === 'number' && !isNaN(speedMs) && speedMs >= 0)
+          ? Math.round(speedMs * 3.6)
+          : null;
+        if (measuredSpeed === null && state.lastGpsCoord) {
+          const dtSec = (nowMs - state.lastGpsCoord.ts) / 1000;
+          if (dtSec >= 0.5 && dtSec <= 30) {
+            const movedKm = haversineKm(state.lastGpsCoord.lat, state.lastGpsCoord.lng, lat, lng);
+            const estKmh = Math.round((movedKm / dtSec) * 3600);
+            if (estKmh >= 0 && estKmh <= 180) {
+              measuredSpeed = estKmh;
+            }
+          }
+        }
+        state.lastGpsCoord = { lat: lat, lng: lng, ts: nowMs };
+        state.gpsSpeedKmh = measuredSpeed;
+
+        if (measuredSpeed !== null && measuredSpeed >= 20) {
+          const capped = Math.min(measuredSpeed, DR_CONFIG.maxSpeedKmh);
+          state.drSpeedSamples.push(capped);
+          if (state.drSpeedSamples.length > DR_CONFIG.drWindowSize) state.drSpeedSamples.shift();
+          state.etaSpeedSamples.push(capped);
+          if (state.etaSpeedSamples.length > DR_CONFIG.etaWindowSize) state.etaSpeedSamples.shift();
+        }
+
+        const etaInfo = getEtaSpeedInfo();
+        const etaNote = etaInfo.source === 'avg'
+          ? '予測基準: 直近平均 ' + etaInfo.speed + 'km/h'
+          : '予測基準: 制限速度 ' + etaInfo.speed + 'km/h';
+
+        if (proj.distKm <= 5.0) {
+          state.gpsStatus = 'locked';
+          el.gpsDetailText.textContent =
+            route.shield + ' ' + route.name + ' 測位中（誤差 ' + proj.distKm.toFixed(1) + 'km / ±' + Math.round(accuracyM || 0) + 'm）｜' + etaNote;
+          if (wasDr) {
+            showToast('GPS復帰・現在位置を自動補正しました');
+          }
+        } else {
+          state.gpsStatus = 'off_route';
+          el.gpsDetailText.textContent =
+            route.name + 'から約 ' + proj.distKm.toFixed(1) + 'km 離れています（最寄りKP ' + proj.kp.toFixed(1) + '）｜' + etaNote;
+        }
+        render();
+      }
+
+      function stopJctTest() {
+        if (jctTestTimerId) {
+          clearInterval(jctTestTimerId);
+          jctTestTimerId = null;
+        }
+      }
+
+      function stopSimulation() {
+        stopJctTest();
+        if (simTimerId) {
+          clearInterval(simTimerId);
+          simTimerId = null;
+        }
+        state.simRunning = false;
+      }
+
+      function startSimulation() {
+        stopSimulation();
+        state.simRunning = true;
+        const tickMs = 250;
+        simTimerId = setInterval(function () {
+          const route = getRoute();
+          const inTunnelNow = state.deadReckoningEnabled && isInSimTunnel(route, state.currentKp);
+          const stepSpeed = Math.min(state.simSpeedKmh, DR_CONFIG.maxSpeedKmh);
+          const deltaKm = (stepSpeed / 3600) * (tickMs / 1000) * state.simTimeScale;
+
+          if (state.direction === 'down') {
+            state.currentKp = state.currentKp + deltaKm;
+            if (route.isLoop) {
+              const L = route.maxKp - route.minKp;
+              if (state.currentKp >= route.maxKp) {
+                state.currentKp = route.minKp + ((state.currentKp - route.minKp) % L);
+              }
+            } else if (state.currentKp >= route.maxKp) {
+              state.currentKp = route.maxKp;
+              stopSimulation();
+              showToast('終端 ' + route.endDownName + ' に到達しました');
+            }
+          } else {
+            state.currentKp = state.currentKp - deltaKm;
+            if (route.isLoop) {
+              const L = route.maxKp - route.minKp;
+              if (state.currentKp < route.minKp) {
+                state.currentKp = route.maxKp - ((route.minKp - state.currentKp) % L);
+              }
+            } else if (state.currentKp <= route.minKp) {
+              state.currentKp = route.minKp;
+              stopSimulation();
+              showToast('起点 ' + route.endUpName + ' に到達しました');
+            }
+          }
+
+          const inTunnelAfter = state.deadReckoningEnabled && isInSimTunnel(route, state.currentKp);
+          if (inTunnelAfter && !state.simWasInTunnel) {
+            showToast('トンネル進入：直前平均 ' + stepSpeed + 'km/h（上限120）で推測航法中');
+          } else if (!inTunnelAfter && state.simWasInTunnel) {
+            showToast('トンネル通過：GPS復帰・位置補正完了');
+          }
+          state.simWasInTunnel = inTunnelAfter;
+          render();
+        }, tickMs);
+        render();
+      }
+
+      function runJctBranchTest() {
+        stopSimulation();
+        stopGps();
+        state.mode = 'gps';
+        state.autoRouteSwitchEnabled = true;
+        state.routeId = 'kanetsu';
+        state.direction = 'down';
+        state.currentKp = 244.5;
+        state.gpsLastKpForDir = 244.0;
+        state.drSpeedSamples = [88, 90, 92];
+        state.etaSpeedSamples = [88, 90, 92, 91];
+        buildJumpPresets();
+        showToast('長岡JCT分岐テスト開始：関越道→北陸道(新潟方面)');
+
+        // Real GPS coordinates along Kan-etsu 長岡IC -> 長岡JCT -> Hokuriku 中之島見附方面
+        const track = [
+          { lat: 37.446111, lng: 138.788083, speedMs: 25.0 }, // 長岡IC付近 (E17)
+          { lat: 37.454500, lng: 138.790500, speedMs: 24.5 }, // 長岡JCT手前 (E17)
+          { lat: 37.460250, lng: 138.792139, speedMs: 22.0 }, // 長岡JCT通過
+          { lat: 37.466810, lng: 138.799560, speedMs: 24.0 }, // 北陸道へ分岐 1回目 (約1.0km)
+          { lat: 37.470650, lng: 138.809650, speedMs: 25.5 }, // 北陸道へ分岐 2回目 (約1.9km)
+          { lat: 37.476350, lng: 138.818160, speedMs: 26.0 }, // 北陸道へ分岐 3回目 (約2.9km) -> 連続3回確認で自動切替!
+          { lat: 37.484080, lng: 138.823670, speedMs: 26.5 }, // 北陸道 下り確定
+          { lat: 37.530306, lng: 138.869750, speedMs: 0.0 }   // 中之島見附付近で停車 -> 制限速度基準へ
+        ];
+
+        let idx = 0;
+        processGpsCoordinate(track[0].lat, track[0].lng, track[0].speedMs, 8);
+        idx = 1;
+        jctTestTimerId = setInterval(function () {
+          if (idx >= track.length) {
+            stopJctTest();
+            showToast('JCT分岐テスト完了（停車時は制限速度基準）');
+            return;
+          }
+          const pt = track[idx];
+          processGpsCoordinate(pt.lat, pt.lng, pt.speedMs, 8);
+          idx += 1;
+        }, 1200);
+      }
+
+      function stopGps() {
+        stopJctTest();
+        if (state.gpsWatchId !== null && navigator.geolocation) {
+          navigator.geolocation.clearWatch(state.gpsWatchId);
+          state.gpsWatchId = null;
+        }
+        if (gpsWatchdogId !== null) {
+          clearInterval(gpsWatchdogId);
+          gpsWatchdogId = null;
+        }
+        state.gpsStatus = 'idle';
+        state.gpsSpeedKmh = null;
+        state.gpsDistOffKm = null;
+        state.lastGpsFixAt = null;
+        state.drSpeedSamples = [];
+        state.etaSpeedSamples = [];
+        state.drActive = false;
+        state.drElapsedSec = 0;
+        state.drDistanceKm = 0;
+        state.drLastTickAt = null;
+        state.drTunnelCtx = null;
+        state.lastGpsCoord = null;
+        state.pendingSwitch = { routeId: null, count: 0 };
+      }
+
+      function startGpsWatchdog() {
+        if (gpsWatchdogId !== null) clearInterval(gpsWatchdogId);
+        const tickMs = 500;
+        gpsWatchdogId = setInterval(function () {
+          if (state.mode !== 'gps' || !state.deadReckoningEnabled || state.lastGpsFixAt === null) {
+            return;
+          }
+          if (state.gpsStatus !== 'locked' && state.gpsStatus !== 'dead_reckoning') {
+            return;
+          }
+          const nowMs = Date.now();
+          const silenceMs = nowMs - state.lastGpsFixAt;
+          if (silenceMs < DR_CONFIG.silenceThresholdMs) return;
+
+          // 停車中（直近速度がしきい値未満）は推測航法を開始しない
+          if (!state.drActive && state.gpsSpeedKmh !== null && state.gpsSpeedKmh < DR_CONFIG.minTriggerSpeedKmh) {
+            return;
+          }
+
+          const route = getRoute();
+          const avgSpeed = averageOf(state.drSpeedSamples);
+          let drSpeed = 0;
+          if (avgSpeed !== null && avgSpeed >= DR_CONFIG.minTriggerSpeedKmh) {
+            drSpeed = Math.min(avgSpeed, DR_CONFIG.maxSpeedKmh);
+          } else if (avgSpeed === null && state.gpsSpeedKmh === null) {
+            drSpeed = Math.min(getSpeedLimit(route, state.currentKp), DR_CONFIG.maxSpeedKmh);
+          } else {
+            return;
+          }
+
+          if (!state.drTunnelCtx) {
+            state.drTunnelCtx = findActiveTunnel(route, state.currentKp, state.direction);
+          }
+          const tCtx = state.drTunnelCtx;
+          const silenceSec = silenceMs / 1000;
+
+          if (tCtx) {
+            // トンネル区間：通過予想時間（余裕込み）経過、または出口到達時は出口KPで保持して待機
+            const maxTunnelSec = Math.max(180, Math.round((tCtx.lengthKm / Math.max(30, drSpeed * 0.6)) * 3600) + 120);
+            const atExit = state.direction === 'down'
+              ? (state.currentKp >= tCtx.exitKp)
+              : (state.currentKp <= tCtx.exitKp);
+            if (atExit || silenceSec > maxTunnelSec) {
+              state.currentKp = tCtx.exitKp;
+              state.drActive = false;
+              state.gpsStatus = 'searching';
+              state.drLastTickAt = null;
+              el.gpsDetailText.textContent =
+                tCtx.name + ' 出口（KP ' + tCtx.exitKp.toFixed(1) + '）でGPS復帰待機中';
+              render();
+              return;
+            }
+          } else {
+            // 通常区間：誤進行防止のため最大3分 / 最大3kmで停止
+            const DR_NORMAL_MAX_SEC = 180;
+            const DR_NORMAL_MAX_KM = 3.0;
+            if (silenceSec > DR_NORMAL_MAX_SEC || state.drDistanceKm >= DR_NORMAL_MAX_KM) {
+              if (state.drActive) {
+                state.drActive = false;
+                state.gpsStatus = 'searching';
+                state.drLastTickAt = null;
+                el.gpsDetailText.textContent = 'GPS途絶（通常区間の上限3分/3kmに到達・GPS復帰待機中）';
+                render();
+              }
+              return;
+            }
+          }
+
+          const dtSec = state.drLastTickAt !== null
+            ? Math.min(Math.max((nowMs - state.drLastTickAt) / 1000, 0), 30)
+            : (tickMs / 1000);
+          state.drLastTickAt = nowMs;
+          const deltaKm = (drSpeed / 3600) * dtSec;
+          state.drDistanceKm += deltaKm;
+          if (state.direction === 'down') {
+            state.currentKp = state.currentKp + deltaKm;
+            if (tCtx && state.currentKp >= tCtx.exitKp) {
+              state.currentKp = tCtx.exitKp;
+            } else if (route.isLoop) {
+              const L = route.maxKp - route.minKp;
+              if (state.currentKp >= route.maxKp) state.currentKp = route.minKp + ((state.currentKp - route.minKp) % L);
+            } else {
+              state.currentKp = Math.min(route.maxKp, state.currentKp);
+            }
+          } else {
+            state.currentKp = state.currentKp - deltaKm;
+            if (tCtx && state.currentKp <= tCtx.exitKp) {
+              state.currentKp = tCtx.exitKp;
+            } else if (route.isLoop) {
+              const L = route.maxKp - route.minKp;
+              if (state.currentKp < route.minKp) state.currentKp = route.maxKp - ((route.minKp - state.currentKp) % L);
+            } else {
+              state.currentKp = Math.max(route.minKp, state.currentKp);
+            }
+          }
+
+          if (!state.drActive) {
+            showToast('GPS途絶：直前平均 ' + drSpeed + 'km/h で推測航法に切替');
+          }
+          state.drActive = true;
+          state.gpsStatus = 'dead_reckoning';
+          state.drSpeedKmh = Math.round(drSpeed);
+          state.drElapsedSec = Math.floor(silenceMs / 1000);
+          el.gpsDetailText.textContent =
+            'GPS途絶（' + state.drElapsedSec + '秒経過）— 直前平均 ' + state.drSpeedKmh + 'km/h（上限120）で推測進行中';
+          render();
+        }, tickMs);
+      }
+
+      function startGps() {
+        stopSimulation();
+        stopGps();
+        if (!navigator.geolocation) {
+          state.gpsStatus = 'error';
+          el.gpsDetailText.textContent = 'この端末・ブラウザはGPS測位に対応していません。シミュモードをご利用ください。';
+          showToast('GPS非対応ブラウザです');
+          render();
+          return;
+        }
+        state.gpsStatus = 'searching';
+        el.gpsDetailText.textContent = '現在地を取得中… 位置情報の許可を求められたら「許可」を選択してください。';
+        render();
+
+        startGpsWatchdog();
+
+        state.gpsWatchId = navigator.geolocation.watchPosition(
+          function (pos) {
+            processGpsCoordinate(
+              pos.coords.latitude,
+              pos.coords.longitude,
+              pos.coords.speed,
+              pos.coords.accuracy
+            );
+          },
+          function (err) {
+            if (state.deadReckoningEnabled && err && err.code !== 1 && state.lastGpsFixAt !== null) {
+              return;
+            }
+            state.gpsStatus = 'error';
+            el.gpsDetailText.textContent = 'GPS取得エラー（' + (err.message || '許可されていません') + '）。シミュモードでテストできます。';
+            showToast('GPSを取得できませんでした');
+            render();
+          },
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+        );
+      }
+
+      async function acquireWakeLock(silent) {
+        if (!('wakeLock' in navigator)) {
+          if (!silent) showToast('お使いのブラウザはWake Lock非対応です');
+          return;
+        }
+        try {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', function () {
+            state.wakeLock = null;
+            if (!state.wakeLockWanted) {
+              el.btnWakeLock.classList.remove('active');
+              el.btnWakeLock.textContent = '常時ON';
+            }
+          });
+          el.btnWakeLock.classList.add('active');
+          el.btnWakeLock.textContent = '常時ON中';
+          if (!silent) showToast('画面スリープ防止をONにしました');
+        } catch (e) {
+          if (!silent) showToast('この画面環境ではスリープ防止が制限されています');
+        }
+      }
+
+      async function toggleWakeLock() {
+        if (state.wakeLockWanted || state.wakeLock) {
+          state.wakeLockWanted = false;
+          if (state.wakeLock) {
+            try { await state.wakeLock.release(); } catch (e) {}
+          }
+          state.wakeLock = null;
+          el.btnWakeLock.classList.remove('active');
+          el.btnWakeLock.textContent = '常時ON';
+          showToast('画面スリープ防止を解除しました');
+          return;
+        }
+        state.wakeLockWanted = true;
+        await acquireWakeLock(false);
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && state.wakeLockWanted && !state.wakeLock) {
+          acquireWakeLock(true);
+        }
+      });
+
+      function selectRoute(routeId, resetKp) {
+        if (!ROUTES_MAP[routeId]) return;
+        stopSimulation();
+        state.routeId = routeId;
+        const route = getRoute();
+        if (resetKp !== false) {
+          state.currentKp = route.defaultKp;
+        }
+        state.branchPreview = null;
+        state.pendingSwitch = { routeId: null, count: 0 };
+        state.drActive = false;
+        state.drElapsedSec = 0;
+        state.drDistanceKm = 0;
+        state.drLastTickAt = null;
+        state.drTunnelCtx = null;
+        state.gpsLastKpForDir = null;
+        state.simTestTunnelSpan = null;
+        state.simWasInTunnel = isInSimTunnel(route, state.currentKp);
+        buildJumpPresets();
+        render();
+      }
+
+      function buildJumpPresets() {
+        const route = getRoute();
+        el.kpSlider.min = String(route.minKp);
+        el.kpSlider.max = String(route.maxKp);
+        const presets = route.simPresets || [];
+        el.jumpPresetRow.innerHTML = presets.map(function (p) {
+          return '<button class="preset-btn jump-btn" data-kp="' + p.kp + '" type="button">' + escHtml(p.label) + '</button>';
+        }).join('');
+      }
+
+      function openRouteModal() {
+        el.routeListContainer.innerHTML = ROUTES.map(function (r) {
+          const active = r.id === state.routeId ? ' active' : '';
+          return (
+            '<button type="button" class="route-option' + active + '" data-route-id="' + r.id + '">' +
+              '<div class="route-option-left">' +
+                '<span class="route-shield">' + escHtml(r.shield) + '</span>' +
+                '<div>' +
+                  '<div class="route-option-title">' + escHtml(r.fullName) + '</div>' +
+                  '<div class="route-option-meta">' + r.minKp.toFixed(1) + '〜' + r.maxKp.toFixed(1) + 'km / ' + r.facilities.length + '施設・' + r.gpsAnchors.length + '拠点</div>' +
+                '</div>' +
+              '</div>' +
+              '<span>' + (r.id === state.routeId ? '選択中' : '切替') + '</span>' +
+            '</button>'
+          );
+        }).join('');
+        el.dataSourceBadge.textContent = dataSourceLabel;
+        el.routeModal.classList.remove('hidden');
+      }
+
+      function closeRouteModal() {
+        el.routeModal.classList.add('hidden');
+      }
+
+      function getLandmarkSvg(iconType) {
+        const svgs = {
+          // 逆Y字主塔・斜張橋（碓氷橋）
+          'bridge-cable-stayed':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M2 15h24" stroke-width="2"/>' +
+              '<path d="M14 2v13M11.5 15l2.5-8 2.5 8"/>' +
+              '<path d="M14 4L5 15M14 4l9 11M14 7.5L8.5 15M14 7.5l5.5 7.5" stroke-width="1.1" opacity="0.85"/>' +
+            '</svg>',
+          // 連続アーチ橋（上田ローマン橋）
+          'bridge-arch':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+              '<path d="M2 7h24" stroke-width="2"/>' +
+              '<path d="M4 17v-4a3.3 3.3 0 0 1 6.6 0v4M10.6 17v-4a3.4 3.4 0 0 1 6.8 0v4M17.4 17v-4a3.3 3.3 0 0 1 6.6 0v4"/>' +
+            '</svg>',
+          // 高橋脚・上路式トラス橋（片品川橋）
+          'bridge-truss':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M2 5h24" stroke-width="2"/>' +
+              '<path d="M3 10h22M4 5l3 5 3-5 3 5 3-5 3 5 3-5 2 5" stroke-width="1.2"/>' +
+              '<path d="M8 10v8M20 10v8" stroke-width="2"/>' +
+            '</svg>',
+          // 高橋脚・渓谷橋（沼尾川橋・永井川橋・れいめい橋など）
+          'bridge-valley':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M2 5h24" stroke-width="2"/>' +
+              '<path d="M9 5v11M19 5v11" stroke-width="1.8"/>' +
+              '<path d="M2 11l6 7h12l6-7" stroke-width="1.2" opacity="0.65"/>' +
+            '</svg>',
+          // 空港進入路・紅白橋（神通川橋）
+          'bridge-airport':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M2 14h24" stroke-width="2"/>' +
+              '<path d="M7 14v4M14 14v4M21 14v4"/>' +
+              '<path d="M7 6l7-2.5 5 1.5-2.5 2 2 2-4.5-1.2L10 9l1-2.2z" fill="currentColor" stroke="none"/>' +
+            '</svg>',
+          // 大河川・連続桁橋（信濃川橋・利根川橋・黒部川橋など）
+          'bridge-river':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+              '<path d="M2 9h24" stroke-width="2"/>' +
+              '<path d="M6 9v6M14 9v6M22 9v6"/>' +
+              '<path d="M2 17c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0 5-1.5 7.5 0" stroke-width="1.2" opacity="0.75"/>' +
+            '</svg>',
+          // 関越トンネル（11km級・谷川岳＆双坑口）
+          'tunnel-kanetsu':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M2 15L9.5 3.5 14 9.5 18.5 4.5 26 15" opacity="0.8"/>' +
+              '<path d="M6 17v-3.2a2.8 2.8 0 0 1 5.6 0V17M16.4 17v-3.2a2.8 2.8 0 0 1 5.6 0V17" fill="rgba(0,0,0,0.45)" stroke-width="1.6"/>' +
+              '<path d="M3 17h22"/>' +
+            '</svg>',
+          // 日本海断崖トンネル（子不知・市振・境・親不知）
+          'tunnel-sea':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M3 14V6l7-3 5 4v7" opacity="0.8"/>' +
+              '<path d="M6.5 14v-3a3 3 0 0 1 6 0v3" fill="rgba(0,0,0,0.45)" stroke-width="1.6"/>' +
+              '<path d="M3 17c3-1.6 5.5-1.6 8.5 0s5.5 1.6 8.5 0 3.5-1.2 5.5 0" stroke-width="1.4"/>' +
+            '</svg>',
+          // 山岳トンネル（標準）
+          'tunnel-mountain':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M2 16L10 4l4 5 4-4 8 11" opacity="0.75"/>' +
+              '<path d="M9.5 17v-4a4.5 4.5 0 0 1 9 0v4" fill="rgba(0,0,0,0.45)" stroke-width="1.7"/>' +
+              '<path d="M4 17h20"/>' +
+            '</svg>',
+          // 県境カントリーサイン
+          'border-sign':
+            '<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M7 18V3"/>' +
+              '<path d="M7 4h13l-2.5 4L20 12H7" fill="currentColor" fill-opacity="0.22"/>' +
+              '<path d="M4 18h6"/>' +
+            '</svg>'
+        };
+        return svgs[iconType] || svgs['tunnel-mountain'];
+      }
+
+      function getCvsNameForDirection(fac, dirOverride) {
+        const d = dirOverride || state.direction;
+        if (d === 'up' && fac.cvsUp) return fac.cvsUp;
+        if (d === 'down' && fac.cvsDown) return fac.cvsDown;
+        return fac.cvs || '';
+      }
+
+      function formatLengthM(m) {
+        if (!m || m <= 0) return '';
+        return m >= 1000 ? (m / 1000).toFixed(2).replace(/\.?0+$/, '') + 'km (' + m.toLocaleString() + 'm)' : m.toLocaleString() + 'm';
+      }
+
+      function formatLengthShort(m) {
+        if (!m || m <= 0) return '';
+        return m >= 1000 ? (m / 1000).toFixed(1) + 'km' : m.toLocaleString() + 'm';
+      }
+
+      function isLandmarkStandard(lm) {
+        if (lm && lm.promoteStandard) return true;
+        if (LANDMARK_POLICY.includeBorders && (lm.kind === 'border' || lm.isBorder)) return true;
+        if (lm.kind === 'tunnel' && (lm.lengthM || 0) >= (LANDMARK_POLICY.tunnelMinM || 3000)) return true;
+        if (lm.kind === 'bridge') {
+          if ((lm.lengthM || 0) >= (LANDMARK_POLICY.bridgeMinM || 700)) return true;
+          if (LANDMARK_POLICY.includeAwardBridges && lm.award) return true;
+        }
+        return false;
+      }
+
+      function getVisibleLandmarks(route) {
+        if (state.landmarkMode === 'off' || state.filterRestOnly) return [];
+        const list = route.landmarks || [];
+        return list.filter(function (lm) {
+          if (state.landmarkMode === 'all') return true;
+          return isLandmarkStandard(lm);
+        }).map(function (lm) {
+          const badge = lm.kind === 'border' ? '県境' : (lm.kind === 'tunnel' ? 'TN' : '橋');
+          return Object.assign({}, lm, {
+            type: lm.kind,
+            num: badge,
+            isLandmark: true
+          });
+        });
+      }
+
+      function findItemById(route, itemId) {
+        const fac = (route.facilities || []).find(function (f) { return f.id === itemId; });
+        if (fac) return fac;
+        const lm = (route.landmarks || []).find(function (l) { return l.id === itemId; });
+        if (lm) {
+          return Object.assign({}, lm, {
+            type: lm.kind,
+            num: lm.kind === 'border' ? '県境' : (lm.kind === 'tunnel' ? 'TN' : '橋'),
+            isLandmark: true
+          });
+        }
+        return null;
+      }
+
+
+      function getDirTag(route, dir) {
+        if (dir === 'down') return (route && route.downTag) ? route.downTag : '下り';
+        return (route && route.upTag) ? route.upTag : '上り';
+      }
+
+      function getForwardDistKm(route, fromKp, toKp, isDown) {
+        if (route && route.isLoop) {
+          const L = (route.maxKp || 14.3) - (route.minKp || 0);
+          let d = isDown ? (toKp - fromKp) : (fromKp - toKp);
+          d = ((d % L) + L) % L;
+          return d;
+        }
+        return isDown ? (toKp - fromKp) : (fromKp - toKp);
+      }
+
+      function normalizeJctName(name) {
+        return String(name || '')
+          .replace(/\s+/g, '')
+          .replace(/\/.*$/, '');
+      }
+
+      function cleanDirLabel(label) {
+        return String(label || '').replace(/（案内なし表示）/g, '').trim();
+      }
+
+      function getJctBranchOptions(activeRoute, jctFac, currentDir) {
+        if (!jctFac || jctFac.type !== 'jct') return [];
+        const dirKey = currentDir || state.direction;
+        const hasRules = jctFac.allowedBranches && Array.isArray(jctFac.allowedBranches[dirKey]);
+        const allowedList = hasRules ? jctFac.allowedBranches[dirKey] : null;
+        function isAllowed(routeId, dir) {
+          if (!hasRules) return true;
+          return allowedList.some(function (rule) {
+            return rule.routeId === routeId && rule.direction === dir;
+          });
+        }
+        const norm = normalizeJctName(jctFac.name);
+        const options = [];
+        for (let i = 0; i < ROUTES.length; i++) {
+          const r = ROUTES[i];
+          if (r.id === activeRoute.id) continue;
+          const match = (r.facilities || []).find(function (f) {
+            return f.type === 'jct' && normalizeJctName(f.name) === norm;
+          });
+          if (!match) continue;
+          if ((r.isLoop || match.kp < r.maxKp - 0.1) && isAllowed(r.id, 'down')) {
+            options.push({
+              routeId: r.id,
+              shield: r.shield,
+              routeName: r.name,
+              direction: 'down',
+              dirTag: getDirTag(r, 'down'),
+              dirDesc: cleanDirLabel(r.downLabel),
+              startKp: match.kp,
+              jctName: jctFac.name
+            });
+          }
+          if ((r.isLoop || match.kp > r.minKp + 0.1) && isAllowed(r.id, 'up')) {
+            options.push({
+              routeId: r.id,
+              shield: r.shield,
+              routeName: r.name,
+              direction: 'up',
+              dirTag: getDirTag(r, 'up'),
+              dirDesc: cleanDirLabel(r.upLabel),
+              startKp: match.kp,
+              jctName: jctFac.name
+            });
+          }
+        }
+        return options;
+      }
+
+      function getBranchBaseOffset() {
+        const bp = state.branchPreview;
+        if (!bp || !bp.legs || bp.legs.length === 0) {
+          return { baseDistKm: 0, passedFirstJct: false, leg0DistKm: 0 };
+        }
+        const leg0 = bp.legs[0];
+        const leg0Route = ROUTES_MAP[leg0.routeId] || getRoute();
+        let leg0Dist = 0;
+        let passedFirstJct = false;
+        const d0 = getForwardDistKm(leg0Route, state.currentKp, leg0.toKp, leg0.direction === 'down');
+        if (d0 >= 0) {
+          leg0Dist = d0;
+        } else {
+          passedFirstJct = true;
+          leg0Dist = 0;
+        }
+        let total = leg0Dist;
+        for (let i = 1; i < bp.legs.length; i++) {
+          const lr = ROUTES_MAP[bp.legs[i].routeId];
+          const ld = getForwardDistKm(lr, bp.legs[i].fromKp, bp.legs[i].toKp, bp.legs[i].direction === 'down');
+          total += Math.max(0, ld);
+        }
+        return { baseDistKm: total, passedFirstJct: passedFirstJct, leg0DistKm: leg0Dist };
+      }
+
+      function enterBranchPreview(jctFac, targetOpt) {
+        const bp = state.branchPreview;
+        let legs;
+        if (!bp) {
+          legs = [{
+            routeId: state.routeId,
+            direction: state.direction,
+            fromKp: state.currentKp,
+            toKp: jctFac.kp,
+            jctName: jctFac.name
+          }];
+        } else {
+          legs = bp.legs.concat([{
+            routeId: bp.targetRouteId,
+            direction: bp.targetDirection,
+            fromKp: bp.startKp,
+            toKp: jctFac.kp,
+            jctName: jctFac.name
+          }]);
+        }
+        state.branchPreview = {
+          legs: legs,
+          targetRouteId: targetOpt.routeId,
+          targetDirection: targetOpt.direction,
+          startKp: targetOpt.startKp,
+          jctName: jctFac.name
+        };
+        closeDetailModal();
+        render();
+        el.upcomingList.scrollTop = el.upcomingList.scrollHeight;
+        showToast(jctFac.name + ' → ' + targetOpt.shield + ' ' + targetOpt.routeName + '（' + targetOpt.dirTag + '）を通し表示中');
+      }
+
+      function exitBranchPreview(silent) {
+        if (!state.branchPreview) return;
+        state.branchPreview = null;
+        render();
+        if (!silent) {
+          const r = getRoute();
+          showToast('元の路線（' + r.shield + ' ' + r.name + '）に戻りました');
+        }
+      }
+
+      function openDetailModal(facId) {
+        const bp = state.branchPreview;
+        const route = bp ? ROUTES_MAP[bp.targetRouteId] : getRoute();
+        const activeDir = bp ? bp.targetDirection : state.direction;
+        const refKp = bp ? bp.startKp : state.currentKp;
+        if (!route) return;
+        const fac = findItemById(route, facId);
+        if (!fac) return;
+        state.selectedFacilityId = fac.id;
+        const isSpecialNum = ['SA', 'PA', 'TB', 'TN', '県境', '橋'].indexOf(fac.num) !== -1;
+        el.modalTitle.textContent = (!isSpecialNum ? '[' + fac.num + '] ' : '') + fac.name;
+
+        const baseOffset = bp ? getBranchBaseOffset().baseDistKm : 0;
+        const rawFwd = getForwardDistKm(route, refKp, fac.kp, activeDir === 'down');
+        const isAhead = route.isLoop ? true : rawFwd >= 0;
+        const legDistKm = isAhead ? rawFwd : Math.abs(rawFwd);
+        const distKm = baseOffset + legDistKm;
+        const eta = formatEta(distKm);
+        const distDesc = isAhead
+          ? 'あと ' + formatDistance(distKm) + '（' + eta.text + ' / 約' + eta.mins + '分）' + (bp ? ' ※' + bp.jctName + 'から +' + formatDistance(legDistKm) : '')
+          : '通過済み（' + formatDistance(legDistKm) + '手前）';
+
+        if (fac.isLandmark) {
+          let lenText = '—';
+          if (fac.lengthM > 0) {
+            if (fac.lengthUpM && fac.lengthDownM && fac.lengthUpM !== fac.lengthDownM) {
+              lenText = '上り ' + fac.lengthUpM.toLocaleString() + 'm / 下り ' + fac.lengthDownM.toLocaleString() + 'm';
+            } else {
+              lenText = formatLengthM(fac.lengthM);
+            }
+          }
+          const stdLabel = isLandmarkStandard(fac) ? '標準採用' : '候補データ（全表示時のみ）';
+          el.modalBody.innerHTML =
+            '<div class="modal-key">路線・KP</div><div class="modal-val">' + route.shield + ' ' + route.name + ' / ' + fac.kp.toFixed(1) + ' KP</div>' +
+            '<div class="modal-key">距離・予測</div><div class="modal-val">' + distDesc + '</div>' +
+            '<div class="modal-key">延長</div><div class="modal-val">' + lenText + '</div>' +
+            (fac.structureNote ? '<div class="modal-key">構造・特徴</div><div class="modal-val">' + fac.structureNote + '</div>' : '') +
+            (fac.award ? '<div class="modal-key">受賞</div><div class="modal-val">🏆 ' + fac.award + '</div>' : '') +
+            '<div class="modal-key">概要</div><div class="modal-val">' + (fac.road || fac.reason || '—') + '</div>' +
+            '<div class="modal-key">所在地</div><div class="modal-val">' + (fac.loc || '—') + '</div>' +
+            '<div class="modal-key">掲載区分</div><div class="modal-val">' + stdLabel + '（' + (fac.reason || '') + '）</div>';
+        } else {
+          const amenities = getAmenitiesForDirection(fac, activeDir);
+          const amenityText = amenities.length
+            ? amenities.map(function (a) { return AMENITY_LABELS[a] || a; }).join(' / ')
+            : (fac.type === 'pa' ? '駐車場・トイレ' : '—');
+          const cvsName = getCvsNameForDirection(fac, activeDir);
+
+          el.modalBody.innerHTML =
+            '<div class="modal-key">路線・KP</div><div class="modal-val">' + route.shield + ' ' + route.name + ' / ' + fac.kp.toFixed(1) + ' KP</div>' +
+            '<div class="modal-key">距離・予測</div><div class="modal-val">' + distDesc + '</div>' +
+            '<div class="modal-key">接続・種別</div><div class="modal-val">' + fac.road + '</div>' +
+            '<div class="modal-key">所在地</div><div class="modal-val">' + (fac.loc || '—') + '</div>' +
+            '<div class="modal-key">主な設備</div><div class="modal-val">' + amenityText + '</div>' +
+            (cvsName ? '<div class="modal-key">コンビニ</div><div class="modal-val">🏪 ' + cvsName + '</div>' : '');
+        }
+
+        // JCT Branch Preview buttons
+        if (!fac.isLandmark && fac.type === 'jct') {
+          const branchOpts = getJctBranchOptions(route, fac, activeDir);
+          el.modalBranchSection.classList.remove('hidden');
+          if (branchOpts.length > 0) {
+            el.modalBranchList.innerHTML = branchOpts.map(function (opt, idx) {
+              return (
+                '<button type="button" class="modal-branch-btn" data-branch-idx="' + idx + '">' +
+                  '<div class="modal-branch-btn-left">' +
+                    '<span class="modal-branch-shield">' + opt.shield + '</span>' +
+                    '<div class="modal-branch-text">' +
+                      '<div class="modal-branch-route">' + opt.routeName + '（' + opt.dirTag + '）</div>' +
+                      '<div class="modal-branch-dir">' + opt.dirDesc + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<span class="modal-branch-arrow">→</span>' +
+                '</button>'
+              );
+            }).join('');
+            el.modalBranchList._branchOptions = branchOpts;
+            el.modalBranchList._sourceJct = fac;
+          } else {
+            el.modalBranchList.innerHTML = '<div class="modal-branch-empty">接続先路線（' + escHtml(fac.road) + '）は次フェーズ以降で追加予定です</div>';
+            el.modalBranchList._branchOptions = [];
+            el.modalBranchList._sourceJct = null;
+          }
+        } else {
+          el.modalBranchSection.classList.add('hidden');
+          el.modalBranchList.innerHTML = '';
+          el.modalBranchList._branchOptions = [];
+          el.modalBranchList._sourceJct = null;
+        }
+
+        el.btnModalJump.style.display = (state.mode === 'sim' && !bp) ? 'block' : 'none';
+        el.detailModal.classList.remove('hidden');
+      }
+
+      function closeDetailModal() {
+        state.selectedFacilityId = null;
+        el.detailModal.classList.add('hidden');
+      }
+
+      function updateClock() {
+        const now = new Date();
+        el.clockDisplay.textContent =
+          String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      }
+
+      function render() {
+        const route = getRoute();
+        if (!route) return;
+
+        el.routeShield.textContent = route.shield;
+        el.routeShortName.textContent = route.name;
+
+        const bp = state.branchPreview && ROUTES_MAP[state.branchPreview.targetRouteId] ? state.branchPreview : null;
+        const displayRoute = bp ? ROUTES_MAP[bp.targetRouteId] : route;
+        const displayDir = bp ? bp.targetDirection : state.direction;
+        const refKp = bp ? bp.startKp : state.currentKp;
+        const branchOffset = bp ? getBranchBaseOffset() : { baseDistKm: 0, passedFirstJct: false, leg0DistKm: 0 };
+        const baseDistKm = branchOffset.baseDistKm;
+        const isDown = displayDir === 'down';
+
+        if (bp) {
+          const jctChain = bp.legs.map(function (l) { return l.jctName; }).join(' → ');
+          const baseEta = baseDistKm > 0.05 ? formatEta(baseDistKm) : null;
+          el.branchPreviewBar.classList.remove('hidden');
+          el.branchPreviewTitle.textContent = '🔀 ' + jctChain + ' → ' + displayRoute.shield + ' ' + displayRoute.name + '（' + getDirTag(displayRoute, displayDir) + '）';
+          el.branchPreviewSub.textContent = branchOffset.passedFirstJct
+            ? '起点JCTを通過済みのためJCT起点距離で表示中'
+            : '起点JCTまで ' + formatDistance(baseDistKm) + (baseEta ? '（' + baseEta.text + '）＋ 分岐先通し表示' : '');
+        } else {
+          el.branchPreviewBar.classList.add('hidden');
+        }
+
+        const dirList = getDirectionFacilities(displayRoute, displayDir);
+
+        const aheadAll = dirList
+          .filter(function (f) { return getForwardDistKm(displayRoute, refKp, f.kp, isDown) > 0.05; })
+          .sort(function (a, b) {
+            return getForwardDistKm(displayRoute, refKp, a.kp, isDown) - getForwardDistKm(displayRoute, refKp, b.kp, isDown);
+          });
+
+        const passedAll = bp ? [] : (displayRoute.isLoop
+          ? dirList.slice().sort(function (a, b) {
+              const L = displayRoute.maxKp - displayRoute.minKp;
+              const da = (L - getForwardDistKm(displayRoute, refKp, a.kp, isDown)) % L;
+              const db = (L - getForwardDistKm(displayRoute, refKp, b.kp, isDown)) % L;
+              return da - db;
+            })
+          : dirList
+              .filter(function (f) { return isDown ? f.kp <= refKp + 0.05 : f.kp >= refKp - 0.05; })
+              .sort(function (a, b) { return isDown ? b.kp - a.kp : a.kp - b.kp; })
+        );
+
+        const visibleMainAhead = state.filterRestOnly
+          ? aheadAll.filter(function (f) { return f.type === 'sa' || f.type === 'pa'; })
+          : aheadAll;
+
+        const landmarksAhead = getVisibleLandmarks(displayRoute)
+          .filter(function (l) { return getForwardDistKm(displayRoute, refKp, l.kp, isDown) > 0.05; });
+
+        const visibleAhead = visibleMainAhead.concat(landmarksAhead)
+          .sort(function (a, b) {
+            return getForwardDistKm(displayRoute, refKp, a.kp, isDown) - getForwardDistKm(displayRoute, refKp, b.kp, isDown);
+          });
+
+        const nextFac = visibleMainAhead[0] || null;
+        el.dirShortTag.textContent = getDirTag(route, state.direction);
+        el.boundBadge.textContent = getDirTag(displayRoute, displayDir);
+        el.boundText.textContent = bp
+          ? displayRoute.shield + ' ' + displayRoute.name + ' ' + cleanDirLabel(isDown ? displayRoute.downLabel : displayRoute.upLabel) + '（分岐先）'
+          : (isDown ? route.downLabel : route.upLabel);
+
+        if (nextFac) {
+          const legD = getForwardDistKm(displayRoute, refKp, nextFac.kp, isDown);
+          const d = baseDistKm + legD;
+          const eta = formatEta(d);
+          el.nextName.textContent = nextFac.name;
+          el.nextDist.textContent = formatDistance(d);
+          el.nextEta.textContent = eta.text + ' (+' + eta.mins + '分)';
+          el.nextSub.textContent = bp ? (bp.jctName + 'から +' + formatDistance(legD) + ' / ' + nextFac.road) : nextFac.road;
+        } else {
+          const endDistKm = displayRoute.isLoop
+            ? (displayRoute.maxKp - displayRoute.minKp)
+            : Math.max(0, isDown ? (displayRoute.maxKp - refKp) : (refKp - displayRoute.minKp));
+          const totalEndKm = baseDistKm + endDistKm;
+          el.nextName.textContent = isDown ? displayRoute.endDownName : displayRoute.endUpName;
+          el.nextDist.textContent = formatDistance(totalEndKm);
+          el.nextEta.textContent = state.filterRestOnly ? '前方SA/PAなし' : '終端';
+          el.nextSub.textContent = isDown ? displayRoute.endDownSub : displayRoute.endUpSub;
+        }
+
+        const simInTunnel = state.mode === 'sim' && state.deadReckoningEnabled && isInSimTunnel(route, state.currentKp);
+        const isDrVisual = (state.mode === 'gps' && state.drActive) || simInTunnel;
+        const etaInfo = getEtaSpeedInfo();
+
+        el.gpsStatusPill.className = 'gps-pill';
+        if (state.mode === 'sim') {
+          if (simInTunnel) {
+            el.gpsStatusPill.classList.add('dr');
+            el.gpsStatusPill.textContent = '推測航法中 (TN)';
+          } else {
+            el.gpsStatusPill.textContent = state.simRunning ? 'シミュ走行中 (' + state.simTimeScale + 'x)' : 'シミュ待機';
+          }
+        } else if (state.gpsStatus === 'dead_reckoning') {
+          el.gpsStatusPill.classList.add('dr');
+          el.gpsStatusPill.textContent = '推測航法中 (' + state.drElapsedSec + '秒)';
+        } else if (state.gpsStatus === 'locked') {
+          el.gpsStatusPill.classList.add('live');
+          el.gpsStatusPill.textContent = etaInfo.source === 'stopped_limit' ? '停車中・制限基準' : 'GPS 測位中';
+        } else if (state.gpsStatus === 'off_route') {
+          el.gpsStatusPill.classList.add('warn');
+          el.gpsStatusPill.textContent = '本線外 (' + (state.gpsDistOffKm ? state.gpsDistOffKm.toFixed(0) : '?') + 'km)';
+        } else if (state.gpsStatus === 'searching') {
+          el.gpsStatusPill.textContent = 'GPS 検索中…';
+        } else {
+          el.gpsStatusPill.classList.add('warn');
+          el.gpsStatusPill.textContent = 'GPS 未取得';
+        }
+        el.carIconWrap.classList.toggle('dr-active', isDrVisual);
+
+        if (visibleAhead.length === 0) {
+          el.upcomingList.innerHTML =
+            '<div class="empty-upcoming">' +
+            (state.filterRestOnly ? 'この先にSA・PAはありません' : route.name + 'の終端付近です（方向切替または路線切替で確認できます）') +
+            '</div>';
+        } else {
+          const htmlParts = visibleAhead.map(function (fac) {
+            const legDistKm = getForwardDistKm(displayRoute, refKp, fac.kp, isDown);
+            const distKm = baseDistKm + legDistKm;
+            const eta = formatEta(distKm);
+            const amenities = getAmenitiesForDirection(fac, displayDir);
+            let metaHtml = '';
+
+            if (fac.isLandmark) {
+              const chips = [];
+              if (fac.lengthM > 0) chips.push('<span class="amenity-chip">' + formatLengthShort(fac.lengthM) + '</span>');
+              if (fac.isBorder && fac.kind !== 'border' && fac.borderLabel) chips.push('<span class="amenity-chip lm-chip-border">🚩 ' + fac.borderLabel + '</span>');
+              if (fac.award) chips.push('<span class="amenity-chip lm-chip-award">🏆 ' + fac.award + '</span>');
+              if (chips.length === 0) chips.push('<span class="amenity-chip">' + (fac.road || fac.borderLabel || fac.reason || '—') + '</span>');
+              metaHtml = chips.join('');
+            } else if (fac.type === 'jct' || fac.type === 'tunnel') {
+              const noBranchHere = fac.type === 'jct' && fac.allowedBranches && Array.isArray(fac.allowedBranches[displayDir]) && fac.allowedBranches[displayDir].length === 0;
+              metaHtml = (noBranchHere ? '<span class="amenity-chip">合流のみ（分岐不可）</span>' : '') + '<span class="amenity-chip">' + fac.road + '</span>';
+            } else if (amenities.length > 0) {
+              metaHtml = amenities.map(function (a) {
+                const extraCls = a === 'CVS' ? ' chip-cvs' : ((a === 'SHOP24' || a === 'REST24') ? ' chip-24h' : '');
+                return '<span class="amenity-chip' + extraCls + '">' + (AMENITY_LABELS[a] || a) + '</span>';
+              }).join('');
+            } else if (fac.type === 'pa') {
+              metaHtml = '<span class="amenity-chip">🅿️ トイレ</span>';
+            }
+
+            const badgeHtml = fac.isLandmark
+              ? '<span class="lm-icon-badge" aria-label="' + fac.num + '">' + getLandmarkSvg(fac.iconType) + '</span>'
+              : '<span class="ic-num">' + fac.num + '</span>';
+
+            return (
+              '<button type="button" class="facility-card type-' + fac.type + (fac.isLandmark ? ' is-landmark' : '') + '" data-fac-id="' + fac.id + '">' +
+                '<div class="card-left">' +
+                  '<div class="card-title-row">' +
+                    badgeHtml +
+                    '<span class="card-name">' + fac.name + '</span>' +
+                  '</div>' +
+                  (metaHtml ? '<div class="card-meta-row">' + metaHtml + '</div>' : '') +
+                '</div>' +
+                '<div class="card-right">' +
+                  '<div class="card-dist">' + formatDistance(distKm) + '</div>' +
+                  '<div class="card-eta">' + eta.text + '</div>' +
+                  (bp ? '<div class="card-jct-sub">JCT+' + formatDistance(legDistKm) + '</div>' : '') +
+                '</div>' +
+              '</button>'
+            );
+          });
+          el.upcomingList.innerHTML = htmlParts.join('');
+        }
+
+        const lastPassed = passedAll[0] || null;
+        el.passedName.textContent = bp
+          ? bp.jctName + '（分岐起点）'
+          : (lastPassed ? lastPassed.name : (isDown ? route.endUpName : route.endDownName));
+        el.speedLimitSign.textContent = String(getSpeedLimit(route, state.currentKp));
+
+        if (state.mode === 'gps') {
+          el.hudSpeedVal.textContent = String(etaInfo.speed);
+          el.hudSpeedUnit.textContent = etaInfo.source === 'avg' ? ' km/h(平均)' : (etaInfo.source === 'dr' ? ' km/h(推測)' : ' km/h(制限)');
+        } else {
+          el.hudSpeedVal.textContent = String(etaInfo.speed);
+          el.hudSpeedUnit.textContent = ' km/h';
+        }
+        el.hudKpVal.textContent = 'KP ' + state.currentKp.toFixed(1);
+
+        el.btnModeSim.classList.toggle('active', state.mode === 'sim');
+        el.btnModeGps.classList.toggle('active', state.mode === 'gps');
+        el.btnFilterRest.classList.toggle('active', state.filterRestOnly);
+        el.btnFilterRest.textContent = state.filterRestOnly ? '☕ SA/PAのみ ON' : '☕ SA/PAのみ';
+
+        el.btnPlayPause.style.display = state.mode === 'sim' ? 'inline-block' : 'none';
+        if (el.btnGpsRetry) el.btnGpsRetry.classList.toggle('visible', state.mode === 'gps' && (state.gpsWatchId === null || state.gpsStatus === 'error'));
+        el.btnPlayPause.textContent = state.simRunning ? '■ 停止' : '▶ 走行';
+        el.btnPlayPause.className = 'hud-btn ' + (state.simRunning ? 'running' : 'paused');
+
+        el.simControlsWrap.style.display = state.mode === 'sim' ? 'block' : 'none';
+        el.gpsControlsWrap.style.display = state.mode === 'gps' ? 'block' : 'none';
+        el.simPanel.classList.toggle('hidden', !state.drawerOpen);
+        el.btnToggleDrawer.textContent = state.drawerOpen ? '設定 ▾' : '設定 ▴';
+
+        el.kpSlider.value = String(state.currentKp.toFixed(1));
+        el.kpSliderLabel.textContent = state.currentKp.toFixed(1) + ' km';
+        el.speedSlider.value = String(state.simSpeedKmh);
+        el.speedSliderLabel.textContent = state.simSpeedKmh + ' km/h';
+
+        el.btnStoppedMode.classList.toggle('active', state.stoppedUseLimit);
+        el.btnStoppedMode.textContent = state.stoppedUseLimit ? '制限速度に自動連動' : '固定 80km/h';
+        el.btnToggleDr.classList.toggle('active', state.deadReckoningEnabled);
+        el.btnToggleDr.textContent = state.deadReckoningEnabled ? '推測航法 ON' : '推測航法 OFF';
+        el.btnToggleAutoRoute.classList.toggle('active', state.autoRouteSwitchEnabled);
+        el.btnToggleAutoRoute.textContent = state.autoRouteSwitchEnabled ? 'JCT路線切替 ON' : 'JCT路線切替 OFF';
+        document.querySelectorAll('.lm-mode-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-lm-mode') === state.landmarkMode);
+        });
+      }
+
+      // Event Listeners
+      el.btnRoutePicker.addEventListener('click', openRouteModal);
+      el.btnCloseRouteModal.addEventListener('click', closeRouteModal);
+      el.routeModal.addEventListener('click', function (e) {
+        if (e.target === el.routeModal) closeRouteModal();
+      });
+      el.routeListContainer.addEventListener('click', function (e) {
+        const btn = e.target.closest('.route-option');
+        if (!btn) return;
+        const rid = btn.getAttribute('data-route-id');
+        selectRoute(rid, true);
+        closeRouteModal();
+        const r = getRoute();
+        showToast(r.shield + ' ' + r.name + ' に切替えました');
+        savePrefs();
+      });
+
+      el.btnModeSim.addEventListener('click', function () {
+        if (state.mode === 'sim') return;
+        stopGps();
+        state.mode = 'sim';
+        state.drawerOpen = true;
+        showToast('シミュレーションモードに切替');
+        render();
+      });
+
+      el.btnModeGps.addEventListener('click', function () {
+        if (state.mode === 'gps' && state.gpsWatchId !== null) return;
+        state.mode = 'gps';
+        state.drawerOpen = true;
+        startGps();
+        render();
+      });
+
+      el.btnToggleDir.addEventListener('click', function () {
+        state.branchPreview = null;
+        state.direction = state.direction === 'down' ? 'up' : 'down';
+        savePrefs();
+        const r = getRoute();
+        showToast(state.direction === 'down' ? '下り：' + r.downLabel.replace('（案内なし表示）', '') : '上り：' + r.upLabel.replace('（案内なし表示）', ''));
+        render();
+      });
+
+      el.btnFilterRest.addEventListener('click', function () {
+        state.filterRestOnly = !state.filterRestOnly;
+        savePrefs();
+        render();
+      });
+
+      el.btnPlayPause.addEventListener('click', function () {
+        if (state.simRunning) {
+          stopSimulation();
+          render();
+        } else {
+          startSimulation();
+        }
+      });
+
+      if (el.btnGpsRetry) el.btnGpsRetry.addEventListener('click', function () { startGps(); showToast('GPSを再測位します'); render(); });
+      el.btnWakeLock.addEventListener('click', toggleWakeLock);
+      el.btnToggleDrawer.addEventListener('click', function () {
+        state.drawerOpen = !state.drawerOpen;
+        render();
+      });
+
+      el.kpSlider.addEventListener('input', function (e) {
+        state.currentKp = parseFloat(e.target.value);
+        state.simWasInTunnel = isInSimTunnel(getRoute(), state.currentKp);
+        render();
+      });
+
+      el.speedSlider.addEventListener('input', function (e) {
+        state.simSpeedKmh = parseInt(e.target.value, 10);
+        render();
+      });
+
+      document.querySelectorAll('.scale-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.simTimeScale = parseInt(btn.getAttribute('data-scale'), 10);
+          document.querySelectorAll('.scale-btn').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          render();
+        });
+      });
+
+      el.jumpPresetRow.addEventListener('click', function (e) {
+        const btn = e.target.closest('.jump-btn');
+        if (!btn) return;
+        state.currentKp = parseFloat(btn.getAttribute('data-kp'));
+        state.simWasInTunnel = isInSimTunnel(getRoute(), state.currentKp);
+        render();
+        showToast(btn.textContent + ' 付近（KP ' + state.currentKp.toFixed(1) + '）へ移動');
+      });
+
+      el.btnSimTunnelTest.addEventListener('click', function () {
+        const route = getRoute();
+        const t = getTunnelSpan(route.simTunnelPreview)
+          || (Array.isArray(route.simTunnels) && route.simTunnels.length ? getTunnelSpan(route.simTunnels[0]) : null)
+          || { start: Math.min(route.maxKp, route.minKp + 2), end: Math.min(route.maxKp, route.minKp + 10) };
+        state.simTestTunnelSpan = t;
+        state.deadReckoningEnabled = true;
+        state.currentKp = state.direction === 'down' ? Math.max(route.minKp, t.start - 0.6) : Math.min(route.maxKp, t.end + 0.6);
+        state.simWasInTunnel = false;
+        state.simTimeScale = 5;
+        document.querySelectorAll('.scale-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-scale') === '5');
+        });
+        startSimulation();
+        showToast('トンネル手前から推測航法テスト開始（5x）');
+      });
+
+      el.btnSimJctTest.addEventListener('click', runJctBranchTest);
+
+      el.btnStoppedMode.addEventListener('click', function () {
+        state.stoppedUseLimit = !state.stoppedUseLimit;
+        savePrefs();
+        showToast(state.stoppedUseLimit ? '停車時は区間制限速度を基準にします' : '停車時は固定80km/hを基準にします');
+        render();
+      });
+
+      el.btnToggleDr.addEventListener('click', function () {
+        state.deadReckoningEnabled = !state.deadReckoningEnabled;
+        savePrefs();
+        if (!state.deadReckoningEnabled && state.drActive) {
+          state.drActive = false;
+          state.gpsStatus = 'searching';
+        }
+        showToast(state.deadReckoningEnabled ? 'トンネル推測航法をONにしました' : 'トンネル推測航法をOFFにしました');
+        render();
+      });
+
+      document.querySelectorAll('.lm-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.landmarkMode = btn.getAttribute('data-lm-mode');
+        savePrefs();
+          const msg = state.landmarkMode === 'standard'
+            ? '目印: 標準表示（県境 / TN 3km+ / 橋 700m+・田中賞）'
+            : (state.landmarkMode === 'all' ? '目印: 候補データを含め全表示' : '目印表示をOFFにしました');
+          showToast(msg);
+          render();
+        });
+      });
+
+      el.btnToggleAutoRoute.addEventListener('click', function () {
+        state.autoRouteSwitchEnabled = !state.autoRouteSwitchEnabled;
+        savePrefs();
+        state.pendingSwitch = { routeId: null, count: 0 };
+        showToast(state.autoRouteSwitchEnabled ? 'JCT路線自動切替をONにしました' : 'JCT路線自動切替をOFFにしました');
+        render();
+      });
+
+      el.upcomingList.addEventListener('click', function (e) {
+        const card = e.target.closest('.facility-card');
+        if (!card) return;
+        openDetailModal(card.getAttribute('data-fac-id'));
+      });
+
+      el.modalBranchList.addEventListener('click', function (e) {
+        const btn = e.target.closest('.modal-branch-btn');
+        if (!btn) return;
+        const idx = parseInt(btn.getAttribute('data-branch-idx'), 10);
+        const opts = el.modalBranchList._branchOptions || [];
+        const jct = el.modalBranchList._sourceJct;
+        if (!jct || isNaN(idx) || !opts[idx]) return;
+        enterBranchPreview(jct, opts[idx]);
+      });
+
+      el.btnExitBranchPreview.addEventListener('click', function () {
+        exitBranchPreview(false);
+      });
+
+      el.btnCloseModal.addEventListener('click', closeDetailModal);
+      el.detailModal.addEventListener('click', function (e) {
+        if (e.target === el.detailModal) closeDetailModal();
+      });
+
+      el.btnModalJump.addEventListener('click', function () {
+        const route = getRoute();
+        const fac = findItemById(route, state.selectedFacilityId);
+        if (!fac) return;
+        const offset = state.direction === 'down' ? -1.5 : 1.5;
+        state.currentKp = Math.max(route.minKp, Math.min(route.maxKp, Math.round((fac.kp + offset) * 10) / 10));
+        closeDetailModal();
+        render();
+        showToast(fac.name + ' の約1.5km手前へ移動しました');
+      });
+
+      function initRoutes(data, sourceText) {
+        ROUTES = data.routes || [];
+        if (data.landmarkPolicy) {
+          LANDMARK_POLICY = Object.assign({}, LANDMARK_POLICY, data.landmarkPolicy);
+        }
+        ROUTES_MAP = {};
+        for (let i = 0; i < ROUTES.length; i++) {
+          ROUTES_MAP[ROUTES[i].id] = ROUTES[i];
+        }
+        dataSourceLabel = sourceText + '（' + ROUTES.length + '路線 / v' + (data.version || '1.0') + '）';
+        if (!ROUTES_MAP[state.routeId] && ROUTES.length) {
+          state.routeId = ROUTES[0].id;
+        }
+        state.currentKp = getRoute().defaultKp;
+        buildJumpPresets();
+        function scheduleClockTick() {
+          updateClock();
+          const now = new Date();
+          const msToNextMin = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
+          setTimeout(scheduleClockTick, Math.max(1000, msToNextMin));
+        }
+        scheduleClockTick();
+        if (state.mode === 'gps') {
+          startGps();
+        }
+        render();
+      }
+
+      fetch('./routes.json', { cache: 'no-cache' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (json) {
+          initRoutes(json, 'routes.json');
+        })
+        .catch(function (err) {
+          if (el.nextName) el.nextName.textContent = '路線データ読込エラー';
+          if (el.nextSub) el.nextSub.textContent = 'routes.json を確認してください (' + (err && err.message ? err.message : 'offline') + ')';
+          if (el.gpsStatusPill) el.gpsStatusPill.textContent = '読込失敗';
+        });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
